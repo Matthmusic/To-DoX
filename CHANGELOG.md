@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.1] — 2026-12-09
+
+### 🐛 Corrections
+- **Comptes** : Noah Kacham se connecte avec `etudes06@conception-ea.fr` ; Dominique Bichon passe sur `bichond@wanadoo.fr`. Liste des profils de l'écran d'accueil mise à jour.
+
+---
+
 ## [2.8.0] — 2026-12-09
 
 ### ✨ Ajouts
