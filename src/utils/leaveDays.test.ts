@@ -28,6 +28,8 @@ describe('countLeaveDays', () => {
     expect(() => countLeaveDays('2026-03-08', 'am', '2026-03-08', 'pm')).toThrow(); // dimanche seul
     expect(() => countLeaveDays('2026-03-07', 'am', '2026-03-08', 'pm', ['2026-01-03','2026-01-10','2026-01-17','2026-01-24','2026-01-31'])).toThrow(); // quota de samedis épuisé
     expect(() => countLeaveDays('2026-02-30', 'am', '2026-03-02', 'pm')).toThrow();
+    expect(() => countLeaveDays('0202-01-11', 'am', '2027-01-16', 'pm')).toThrow(/trop longue/); // année transitoire d'une saisie clavier (0202 en tapant 2027)
+    expect(countLeaveDays('2026-01-01', 'am', '2026-12-31', 'pm')).toBeGreaterThan(200); // une année entière reste possible
   });
 });
 

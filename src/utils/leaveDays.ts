@@ -92,6 +92,9 @@ export function countLeave(
   const start = parse(startDate);
   const end = parse(endDate);
   if (end < start) throw new Error('La date de fin précède la date de début');
+  // Garde-fou : une saisie clavier passe par des années transitoires (0002, 0020, 0202…) qui feraient
+  // parcourir des siècles jour par jour.
+  if ((end.getTime() - start.getTime()) / 86400000 > 366) throw new Error('Période trop longue (366 jours au maximum)');
   if (startDate === endDate && startHalf === 'pm' && endHalf === 'am') {
     throw new Error('La fin précède le début (après-midi → matin le même jour)');
   }

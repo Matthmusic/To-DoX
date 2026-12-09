@@ -133,7 +133,11 @@ export function LeavesView() {
   const manual = manualDays.trim() ? Number(manualDays.replace(',', '.')) : null;
   const manualValid = manual === null || (manual > 0 && (manual * 2) % 1 === 0);
   const days = manual ?? calc.days;
-  const late = !!startDate && isLateNotice(startDate, new Date());
+  // Une saisie clavier passe par des années transitoires (0002, 0202…) que isLateNotice refuse : ne jamais planter le rendu
+  const late = useMemo(() => {
+    if (!startDate) return false;
+    try { return isLateNotice(startDate, new Date()); } catch { return false; }
+  }, [startDate]);
 
   const submit = async () => {
     if (!authToken || days === null || !manualValid) return;
