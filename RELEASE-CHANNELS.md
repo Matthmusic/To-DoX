@@ -19,7 +19,7 @@ node scripts/release-channel.cjs
 
 Vérifier les changements de `package.json` et du lockfile, exécuter les tests et le build propres au projet, puis committer. Créer et pousser le tag correspondant (`v2.3.0-dev.1`) pour lancer la CI existante. Ne jamais réutiliser un tag déjà publié.
 
-La CI vérifie l'égalité tag/version avant de construire. Les préversions portent le drapeau GitHub `prerelease` et ne deviennent pas la release `latest`. Les fichiers de mise à jour de leur canal (`beta.yml`, `dev.yml`, etc.) sont joints avec les installateurs. Le manifeste `cea-app.json` fournit les métadonnées ; CEA Appstore choisit désormais l'installateur stable depuis les releases, pas depuis la version du manifeste sur `main`.
+La CI vérifie l'égalité tag/version avant de construire. Les versions stables sont créées en brouillon par electron-builder puis publiées automatiquement par la dernière étape du workflow, une fois tous les fichiers envoyés. Les préversions portent le drapeau GitHub `prerelease` et ne deviennent pas la release `latest`. Les fichiers de mise à jour de leur canal (`beta.yml`, `dev.yml`, etc.) sont joints avec les installateurs. Le manifeste `cea-app.json` fournit les métadonnées ; CEA Appstore choisit désormais l'installateur stable depuis les releases, pas depuis la version du manifeste sur `main`.
 
 Pour une publication manuelle hors CI, définir `EP_PRE_RELEASE=true` pour une préversion avant de lancer electron-builder avec publication. Ne pas forcer `releaseType: "release"` dans la configuration. Vérifier ensuite le statut « Pre-release » sur GitHub.
 

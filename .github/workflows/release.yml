@@ -33,3 +33,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
+
+      # electron-builder crée les versions stables en brouillon (EP_DRAFT=false ne suffit pas :
+      # sans releaseType, il retombe sur « draft »). On publie le brouillon une fois tous les
+      # fichiers envoyés, pour que les postes ne voient jamais un latest.yml sans son installateur.
+      # Les préversions (dev, beta) sont déjà publiées par electron-builder.
+      - name: Publish stable release
+        if: env.CEA_RELEASE_CHANNEL == 'stable'
+        run: gh release edit "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
