@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.3] — 2026-12-09
+
+### 🐛 Corrections
+- **Notifications Windows** : l'application déclare son identifiant Windows (AppUserModelID = appId de l'installateur) ; sans lui, Windows ignorait les notifications natives (congés, révisions, échéances).
+
+Inclut aussi tout le contenu de la 2.8.2 (Sakina valideuse, vue « Toutes les demandes », correctif de saisie des dates).
+
+---
+
 ## [2.8.2] — 2026-12-09
 
 ### ✨ Ajouts
