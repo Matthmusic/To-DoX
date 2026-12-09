@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.4] — 2026-12-09
+
+### 🐛 Corrections
+- **Mises à jour bloquées par Claude** : l'installateur s'arrêtait sur « To-DoX ne peut pas être fermé » quand Claude Desktop était ouvert, car il gardait le connecteur MCP lancé avec `To-DoX.exe`. Sous Windows, le connecteur tourne désormais depuis une copie séparée (`todox-mcp.exe`, dans le dossier de données de To-DoX), vérifiée au démarrage ; en cas d'échec, retour à l'ancien fonctionnement.
+
+### ⚠️ À savoir
+- Pour installer **cette** version, quitter Claude Desktop une dernière fois (clic droit sur son icône → Quitter). Ensuite, relancer To-DoX puis Claude : les mises à jour suivantes ne seront plus bloquées.
+
+---
+
 ## [2.8.3] — 2026-12-09
 
 ### 🐛 Corrections
