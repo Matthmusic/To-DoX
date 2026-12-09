@@ -15,6 +15,7 @@ const path = require('path');
 const fsSync = require('fs');
 const fs = fsSync.promises;
 const os = require('os');
+const { execFile } = require('child_process');
 
 const SERVER_KEY = 'todox';
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'claude-mcp.json');
@@ -76,10 +77,115 @@ async function readSettings() {
   }
 }
 
-function serverEntry() {
+// ── Runtime détaché (Windows) ─────────────────────────────────────────────────────────────
+// L'installateur de mise à jour (NSIS) ferme tous les processus « To-DoX.exe » puis remplace les
+// fichiers du dossier d'installation. Or Claude Desktop garde le serveur MCP lancé avec cet
+// exécutable, et le relance s'il est tué : l'installation se bloquait sur « To-DoX ne peut pas être
+// fermé ». Le serveur MCP tourne donc depuis une copie de l'exécutable et de ses fichiers
+// d'exécution, sous un autre nom (todox-mcp.exe) et hors du dossier d'installation, un dossier par
+// version. Si la copie échoue, on garde l'ancien fonctionnement (exécutable de To-DoX).
+const RUNTIME_EXE_WIN = 'todox-mcp.exe';
+const runtimeRoot = () => path.join(app.getPath('userData'), 'mcp-runtime');
+
+/** Vérifie qu'un exécutable copié démarre bien en mode Node. */
+function selfTest(exe) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      exe,
+      ['-e', 'process.stdout.write("todox-mcp-ok")'],
+      { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeout: 20000, windowsHide: true },
+      (err, stdout) => {
+        if (err) return reject(err);
+        if (!String(stdout).includes('todox-mcp-ok')) return reject(new Error('le runtime copié ne démarre pas'));
+        resolve();
+      }
+    );
+  });
+}
+
+/**
+ * Copie dans destDir les fichiers d'exécution de installDir (fichiers du premier niveau : exécutable,
+ * DLL, .pak, .dat, .bin ; pas les sous-dossiers locales/ ni resources/, inutiles en mode Node),
+ * l'exécutable renommé en runtimeExe, plus le bundle du serveur MCP. Idempotent (fichier .complete),
+ * et atomique : la copie se fait dans un dossier temporaire renommé une fois vérifiée.
+ */
+async function buildDetachedRuntime({ installDir, appExe, bundlePath, destDir, runtimeExe }) {
+  const exe = path.join(destDir, runtimeExe);
+  const bundle = path.join(destDir, 'todox-mcp.cjs');
+  if (fsSync.existsSync(path.join(destDir, '.complete'))) return { exe, bundle };
+  const tmp = `${destDir}.tmp-${process.pid}`;
+  await fs.rm(tmp, { recursive: true, force: true });
+  await fs.mkdir(tmp, { recursive: true });
+  try {
+    for (const ent of await fs.readdir(installDir, { withFileTypes: true })) {
+      if (!ent.isFile() || /^uninstall/i.test(ent.name)) continue;
+      const target = ent.name === appExe ? runtimeExe : ent.name;
+      await fs.copyFile(path.join(installDir, ent.name), path.join(tmp, target));
+      if (target === runtimeExe) await fs.chmod(path.join(tmp, target), 0o755);
+    }
+    await fs.copyFile(bundlePath, path.join(tmp, 'todox-mcp.cjs'));
+    await selfTest(path.join(tmp, runtimeExe));
+    await fs.writeFile(path.join(tmp, '.complete'), new Date().toISOString());
+    await fs.rm(destDir, { recursive: true, force: true });
+    await fs.rename(tmp, destDir);
+  } catch (e) {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    throw e;
+  }
+  return { exe, bundle };
+}
+
+/** Supprime les runtimes des autres versions, sauf ceux encore utilisés par Claude (renommage refusé). */
+async function pruneOldRuntimes(root, keep) {
+  let names = [];
+  try {
+    names = await fs.readdir(root);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (name === keep) continue;
+    try {
+      // Sous Windows, un dossier dont l'exécutable tourne ne peut pas être renommé : on le garde.
+      const trash = name.startsWith('.trash-') ? path.join(root, name) : path.join(root, `.trash-${name}`);
+      if (trash !== path.join(root, name)) await fs.rename(path.join(root, name), trash);
+      await fs.rm(trash, { recursive: true, force: true });
+    } catch {
+      /* encore utilisé : nettoyé à un prochain démarrage */
+    }
+  }
+}
+
+let runtimePromise = null;
+/** Runtime détaché de la version courante (Windows, app installée), ou null : exécutable de To-DoX. */
+function detachedRuntime() {
+  if (process.platform !== 'win32' || !app.isPackaged) return Promise.resolve(null);
+  if (!runtimePromise) {
+    const version = app.getVersion();
+    runtimePromise = buildDetachedRuntime({
+      installDir: path.dirname(process.execPath),
+      appExe: path.basename(process.execPath),
+      bundlePath: mcpBundlePath(),
+      destDir: path.join(runtimeRoot(), version),
+      runtimeExe: RUNTIME_EXE_WIN,
+    })
+      .then(async (runtime) => {
+        await pruneOldRuntimes(runtimeRoot(), version);
+        return runtime;
+      })
+      .catch((e) => {
+        console.warn('[claude-mcp] runtime détaché indisponible, repli sur To-DoX.exe :', e.message);
+        runtimePromise = null;
+        return null;
+      });
+  }
+  return runtimePromise;
+}
+
+function serverEntry(runtime) {
   return {
-    command: process.execPath,
-    args: [mcpBundlePath()],
+    command: runtime ? runtime.exe : process.execPath,
+    args: [runtime ? runtime.bundle : mcpBundlePath()],
     env: {
       ELECTRON_RUN_AS_NODE: '1',
       TODOX_SESSION_FILE: SESSION_FILE(),
@@ -91,7 +197,7 @@ function serverEntry() {
  * Ajoute (ou met à jour) l'entrée « todox » dans claude_desktop_config.json sans toucher
  * aux autres serveurs MCP. Une config illisible n'est jamais écrasée : on renvoie une erreur.
  */
-async function writeClaudeConfig(dir) {
+async function writeClaudeConfig(dir, runtime) {
   const file = path.join(dir, 'claude_desktop_config.json');
   let config;
   try {
@@ -102,7 +208,7 @@ async function writeClaudeConfig(dir) {
   if (typeof config !== 'object' || config === null || Array.isArray(config)) {
     throw new Error(`Format inattendu pour ${file}`);
   }
-  const entry = serverEntry();
+  const entry = serverEntry(runtime);
   const current = config.mcpServers && config.mcpServers[SERVER_KEY];
   if (current && JSON.stringify(current) === JSON.stringify(entry)) return { file, changed: false };
 
@@ -145,7 +251,7 @@ async function getStatus() {
     try {
       const config = await readJson(path.join(dir, 'claude_desktop_config.json'), {});
       const entry = config.mcpServers && config.mcpServers[SERVER_KEY];
-      if (entry && entry.command === process.execPath) configured = true;
+      if (entry && (entry.command === process.execPath || String(entry.command).startsWith(runtimeRoot()))) configured = true;
     } catch {
       /* config illisible : considérée non configurée */
     }
@@ -168,8 +274,9 @@ async function install(session) {
   // Claude la lira à son premier démarrage.
   const dirs = detectedClaudeDirs();
   const targets = dirs.length ? dirs : [claudeConfigDirs()[0]];
+  const runtime = await detachedRuntime();
   const results = [];
-  for (const dir of targets) results.push(await writeClaudeConfig(dir));
+  for (const dir of targets) results.push(await writeClaudeConfig(dir, runtime));
   await fs.writeFile(SETTINGS_FILE(), JSON.stringify({ enabled: true }), 'utf-8');
   await writeSession(session);
   return { files: results.map((r) => r.file), changed: results.some((r) => r.changed) };
@@ -190,15 +297,17 @@ async function syncSession(session) {
 }
 
 /**
- * Au démarrage : si l'intégration est activée, réaligne la config de Claude sur le
- * chemin actuel de l'exécutable (il peut changer après une mise à jour ou un déplacement).
+ * Au démarrage : si l'intégration est activée, réaligne la config de Claude sur le runtime de la
+ * version courante (il change à chaque mise à jour). Claude Desktop prend le nouveau chemin à son
+ * prochain démarrage ; d'ici là, il garde l'ancien runtime, toujours fonctionnel.
  */
 async function refreshOnStartup() {
   const settings = await readSettings();
   if (!settings.enabled || !fsSync.existsSync(mcpBundlePath())) return;
+  const runtime = await detachedRuntime();
   for (const dir of detectedClaudeDirs()) {
     try {
-      await writeClaudeConfig(dir);
+      await writeClaudeConfig(dir, runtime);
     } catch (e) {
       console.warn('[claude-mcp] mise à jour de la config impossible :', e.message);
     }
@@ -231,4 +340,4 @@ function registerClaudeIntegration(ipcMain) {
   });
 }
 
-module.exports = { registerClaudeIntegration, refreshOnStartup, claudeConfigDirs, mcpBundlePath };
+module.exports = { registerClaudeIntegration, refreshOnStartup, claudeConfigDirs, mcpBundlePath, buildDetachedRuntime, pruneOldRuntimes };
