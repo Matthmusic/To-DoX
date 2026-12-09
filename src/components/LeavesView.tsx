@@ -8,12 +8,12 @@ import { alertModal, confirmModal } from '../utils/confirm';
 import { countLeave, isBusinessDay, isLateNotice, SATURDAY_LIMIT } from '../utils/leaveDays';
 import {
   cancelLeave, createLeave, decideLeave, downloadLeavePdf,
-  fetchLeaveConfig, fetchMyLeaves, fetchPendingLeaves, fetchTeamLeaves,
+  fetchAllLeaves, fetchLeaveConfig, fetchMyLeaves, fetchPendingLeaves, fetchTeamLeaves,
 } from '../services/leavesApi';
 import type { Leave, LeaveConfig, LeaveHalf, LeaveKind, LeaveStatus } from '../types';
 
 // Onglet « Congés » : demande (formulaire du modèle papier C.E.A), suivi de mes demandes, file de
-// validation pour Jérôme / Laurent / Fred, calendrier des congés validés de l'équipe, PDF.
+// validation et vue d'ensemble pour les valideurs (Jérôme, Laurent, Fédéric, Sakina), calendrier d'équipe, PDF.
 
 const REFRESH_MS = 10_000;
 const KIND_LABEL: Record<LeaveKind, string> = { recuperation: 'Récupération', conges_payes: 'Congés payés', sans_solde: 'Sans solde' };
@@ -73,6 +73,9 @@ export function LeavesView() {
   const [config, setConfig] = useState<LeaveConfig | null>(null);
   const [mine, setMine] = useState<Leave[]>([]);
   const [pending, setPending] = useState<Leave[]>([]);
+  const [all, setAll] = useState<Leave[]>([]);
+  const [allFilter, setAllFilter] = useState<'all' | 'pending' | 'approved'>('all');
+  const [allQuery, setAllQuery] = useState('');
   const [team, setTeam] = useState<Leave[]>([]);
   const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
   const [view, setView] = useState<'month' | 'year'>('month');
@@ -89,14 +92,16 @@ export function LeavesView() {
     try {
       const cfg = await fetchLeaveConfig(authToken);
       setConfig(cfg);
-      const [m, t, p] = await Promise.all([
+      const [m, t, p, a] = await Promise.all([
         fetchMyLeaves(authToken),
         fetchTeamLeaves(monthRange.from, monthRange.to, authToken),
         cfg.isValidator ? fetchPendingLeaves(authToken) : Promise.resolve([] as Leave[]),
+        cfg.isValidator ? fetchAllLeaves(authToken) : Promise.resolve([] as Leave[]),
       ]);
       setMine(m);
       setTeam(t);
       setPending(p);
+      setAll(a);
     } catch {
       /* l'erreur est déjà remontée par le canal partagé de api.ts */
     }
@@ -166,6 +171,10 @@ export function LeavesView() {
     setReason('');
   });
   const pdf = (l: Leave) => run(() => downloadLeavePdf(l, authToken!));
+  const shownAll = useMemo(() => {
+    const q = allQuery.trim().toLowerCase();
+    return all.filter((l) => (allFilter === 'all' || l.status === allFilter) && (!q || l.userName.toLowerCase().includes(q)));
+  }, [all, allFilter, allQuery]);
 
   // ── Calendrier d'équipe ──
   const hueFor = useMemo(() => {
@@ -229,6 +238,42 @@ export function LeavesView() {
                         </div>
                       </div>
                     )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* Vue d'ensemble (valideurs) : toutes les demandes en cours et validées, avec les PDF */}
+        {config?.isValidator && (
+          <section className={card} aria-label="Toutes les demandes">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-theme-primary">Toutes les demandes <span className="font-normal text-theme-secondary">({shownAll.length})</span></h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <input className={`${field} w-56`} placeholder="Rechercher une personne" aria-label="Rechercher une personne" value={allQuery} onChange={(e) => setAllQuery(e.target.value)} />
+                <div className="flex overflow-hidden rounded-lg border border-[rgba(var(--overlay-rgb),0.15)]" role="group" aria-label="Filtrer par statut">
+                  {([['all', 'Toutes'], ['pending', 'En cours'], ['approved', 'Validées']] as const).map(([v, label]) => (
+                    <button key={v} className={`px-3 py-1.5 text-xs font-semibold transition-colors ${allFilter === v ? 'bg-[rgba(var(--overlay-rgb),0.14)] text-theme-primary' : 'text-theme-secondary hover:text-theme-primary'}`} aria-pressed={allFilter === v} onClick={() => setAllFilter(v)}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {shownAll.length === 0 ? (
+              <p className="text-sm text-theme-secondary">Aucune demande.</p>
+            ) : (
+              <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto pr-1">
+                {shownAll.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-theme-primary">{l.userName} · {KIND_LABEL[l.kind]} · {frNum(l.days)} j</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[l.status].cls}`}>{STATUS[l.status].label}</span>
+                      </div>
+                      <div className="text-xs text-theme-secondary">{period(l)}</div>
+                      {l.status === 'approved' && l.decidedByName && <div className="text-xs text-theme-secondary">Validée par {l.decidedByName}</div>}
+                    </div>
+                    <button className={`${btn} bg-[rgba(var(--overlay-rgb),0.08)] text-theme-primary hover:bg-[rgba(var(--overlay-rgb),0.14)]`} onClick={() => pdf(l)} title="Télécharger le PDF"><FileDown className="h-3.5 w-3.5" />PDF</button>
                   </li>
                 ))}
               </ul>

@@ -30,7 +30,7 @@ const server = new McpServer(
       'Statuts : todo → doing → review → done. Les dates sont au format YYYY-MM-DD. ' +
       "Pour remplir une feuille d'heures : get_activity pour voir ce qui a été fait, list_projects pour les noms exacts, " +
       "proposer la répartition à l'utilisateur, puis set_time_entries une fois validée. " +
-      "Congés : create_leave_request, list_my_leaves, team_leaves ; les valideurs (Jérôme, Laurent, Fred) utilisent list_pending_leaves et decide_leave.",
+      "Congés : create_leave_request, list_my_leaves, team_leaves ; les valideurs (Jérôme, Laurent, Fédéric, Sakina) utilisent list_pending_leaves, list_all_leaves et decide_leave.",
   }
 );
 

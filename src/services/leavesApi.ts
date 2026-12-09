@@ -6,6 +6,7 @@ import type { Leave, LeaveConfig, LeaveInput } from '../types';
 export const fetchLeaveConfig = (token: string) => apiGet<LeaveConfig>('/api/leaves/config', token);
 export const fetchMyLeaves = (token: string) => apiGet<Leave[]>('/api/leaves', token);
 export const fetchPendingLeaves = (token: string) => apiGet<Leave[]>('/api/leaves/pending', token);
+export const fetchAllLeaves = (token: string) => apiGet<Leave[]>('/api/leaves/all', token);
 export const fetchTeamLeaves = (from: string, to: string, token: string) =>
   apiGet<Leave[]>(`/api/leaves/team?from=${from}&to=${to}`, token);
 export const createLeave = (input: LeaveInput, token: string) => apiPost<Leave>('/api/leaves', input, token);
