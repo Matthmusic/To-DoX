@@ -1,6 +1,5 @@
 // Calcul du nombre de jours d'une demande de congé : jours ouvrés (lundi-vendredi) hors jours
-// fériés français, avec demi-journées. Copie de todox-backend/src/lib/leaveDays.ts : le serveur refait le
-// calcul à la création, ce fichier ne sert qu'à l'aperçu en direct dans le formulaire.
+// fériés français, plus les samedis (jusqu'à 5 par an), avec demi-journées. Le même calcul existe côté interface (src/utils/leaveDays.ts).
 
 export type Half = 'am' | 'pm';
 
@@ -67,27 +66,69 @@ export function isBusinessDay(iso: string): boolean {
   return !frenchHolidays(d.getUTCFullYear()).has(iso);
 }
 
+/** Nombre maximal de samedis décomptés par personne et par année civile. */
+export const SATURDAY_LIMIT = 5;
+
+export interface LeaveCount {
+  days: number;
+  /** Samedis décomptés dans cette demande (dates AAAA-MM-JJ) : consomment le quota annuel. */
+  saturdays: string[];
+}
+
 /**
- * Nombre de jours ouvrés entre deux dates incluses. Une demi-journée de début « après-midi » ou de
- * fin « matin » compte pour 0,5. Lève une erreur si la période est incohérente ou sans jour ouvré.
+ * Décompte d'une demande : jours ouvrés (lundi-vendredi, hors jours fériés) + samedis, chaque samedi
+ * de la période comptant pour un jour dans la limite de SATURDAY_LIMIT par année civile. `usedSaturdays`
+ * liste les samedis déjà décomptés dans les autres demandes en cours ou validées de la personne.
+ * Une demi-journée de début « après-midi » ou de fin « matin » compte pour 0,5. Lève une erreur si la
+ * période est incohérente ou sans aucun jour décompté.
  */
-export function countLeaveDays(startDate: string, startHalf: Half, endDate: string, endHalf: Half): number {
+export function countLeave(
+  startDate: string,
+  startHalf: Half,
+  endDate: string,
+  endHalf: Half,
+  usedSaturdays: readonly string[] = [],
+): LeaveCount {
   const start = parse(startDate);
   const end = parse(endDate);
   if (end < start) throw new Error('La date de fin précède la date de début');
   if (startDate === endDate && startHalf === 'pm' && endHalf === 'am') {
     throw new Error('La fin précède le début (après-midi → matin le même jour)');
   }
+  const usedByYear = new Map<string, number>();
+  for (const s of usedSaturdays) usedByYear.set(s.slice(0, 4), (usedByYear.get(s.slice(0, 4)) ?? 0) + 1);
+
+  const saturdays: string[] = [];
   let total = 0;
   for (let d = start; d <= end; d = addDays(d, 1)) {
-    if (!isBusinessDay(fmt(d))) continue;
+    const key = fmt(d);
+    let counts = isBusinessDay(key);
+    if (!counts && d.getUTCDay() === 6 && !frenchHolidays(d.getUTCFullYear()).has(key)) {
+      const year = key.slice(0, 4);
+      if ((usedByYear.get(year) ?? 0) < SATURDAY_LIMIT) {
+        counts = true;
+        usedByYear.set(year, (usedByYear.get(year) ?? 0) + 1);
+        saturdays.push(key);
+      }
+    }
+    if (!counts) continue;
     let v = 1;
-    if (fmt(d) === startDate && startHalf === 'pm') v -= 0.5;
-    if (fmt(d) === endDate && endHalf === 'am') v -= 0.5;
+    if (key === startDate && startHalf === 'pm') v -= 0.5;
+    if (key === endDate && endHalf === 'am') v -= 0.5;
     total += v;
   }
-  if (total <= 0) throw new Error('Aucun jour ouvré dans la période demandée');
-  return total;
+  if (total <= 0) throw new Error('Aucun jour décompté dans la période demandée (week-ends et jours fériés exclus)');
+  return { days: total, saturdays };
+}
+
+export function countLeaveDays(
+  startDate: string,
+  startHalf: Half,
+  endDate: string,
+  endHalf: Half,
+  usedSaturdays: readonly string[] = [],
+): number {
+  return countLeave(startDate, startHalf, endDate, endHalf, usedSaturdays).days;
 }
 
 /** Demi-journée numérotée depuis l'époque : sert à détecter les chevauchements. */

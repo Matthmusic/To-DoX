@@ -28,7 +28,7 @@ npm run build
 
 | Outil | Rôle |
 |---|---|
-| `create_leave_request` | Dépose une demande (dates, matin/après-midi, nature) ; les valideurs sont notifiés, les jours sont calculés (jours ouvrés, fériés exclus) |
+| `create_leave_request` | Dépose une demande (dates, matin/après-midi, nature) ; les valideurs sont notifiés, les jours sont calculés (jours ouvrés, fériés exclus, samedis comptés jusqu'à 5 par an) |
 | `list_my_leaves` | Mes demandes et leur statut |
 | `team_leaves` | Congés validés de l'équipe sur une période |
 | `list_pending_leaves` | Demandes à traiter (valideurs : Jérôme, Laurent, Fred) |

@@ -4,7 +4,7 @@ import useStore from '../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useTheme } from '../hooks/useTheme';
 import { alertModal, confirmModal } from '../utils/confirm';
-import { countLeaveDays, isBusinessDay, isLateNotice } from '../utils/leaveDays';
+import { countLeave, isBusinessDay, isLateNotice, SATURDAY_LIMIT } from '../utils/leaveDays';
 import {
   cancelLeave, createLeave, decideLeave, downloadLeavePdf,
   fetchLeaveConfig, fetchMyLeaves, fetchPendingLeaves, fetchTeamLeaves,
@@ -55,12 +55,14 @@ export function LeavesView() {
   const [pending, setPending] = useState<Leave[]>([]);
   const [team, setTeam] = useState<Leave[]>([]);
   const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const [view, setView] = useState<'month' | 'year'>('month');
 
   const monthRange = useMemo(() => {
     const pad = (n: number) => String(n).padStart(2, '0');
+    if (view === 'year') return { from: `${month.y}-01-01`, to: `${month.y}-12-31` };
     const last = new Date(month.y, month.m + 1, 0).getDate();
     return { from: `${month.y}-${pad(month.m + 1)}-01`, to: `${month.y}-${pad(month.m + 1)}-${pad(last)}` };
-  }, [month]);
+  }, [month, view]);
 
   const refresh = useCallback(async () => {
     if (!authToken) return;
@@ -99,11 +101,15 @@ export function LeavesView() {
   const [manualDays, setManualDays] = useState('');
   const [sending, setSending] = useState(false);
 
+  // Samedis déjà décomptés dans mes demandes en cours ou validées (quota de 5 par an)
+  const usedSaturdays = useMemo(() => mine.filter((l) => l.status !== 'refused').flatMap((l) => l.countedSaturdays ?? []), [mine]);
   const calc = useMemo(() => {
-    if (!startDate || !endDate) return { days: null as number | null, error: '' };
-    try { return { days: countLeaveDays(startDate, startHalf, endDate, endHalf), error: '' }; }
-    catch (e) { return { days: null, error: errMsg(e) }; }
-  }, [startDate, endDate, startHalf, endHalf]);
+    if (!startDate || !endDate) return { days: null as number | null, saturdays: [] as string[], error: '' };
+    try { const r = countLeave(startDate, startHalf, endDate, endHalf, usedSaturdays); return { days: r.days, saturdays: r.saturdays, error: '' }; }
+    catch (e) { return { days: null, saturdays: [] as string[], error: errMsg(e) }; }
+  }, [startDate, endDate, startHalf, endHalf, usedSaturdays]);
+  const satYear = startDate.slice(0, 4);
+  const satUsed = usedSaturdays.filter((d) => d.startsWith(satYear)).length + calc.saturdays.filter((d) => d.startsWith(satYear)).length;
   const manual = manualDays.trim() ? Number(manualDays.replace(',', '.')) : null;
   const manualValid = manual === null || (manual > 0 && (manual * 2) % 1 === 0);
   const days = manual ?? calc.days;
@@ -147,8 +153,10 @@ export function LeavesView() {
     return cells;
   }, [month]);
   const iso = (d: number) => `${month.y}-${String(month.m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const onLeave = (d: number) => team.filter((l) => l.startDate <= iso(d) && iso(d) <= l.endDate);
+  // Un congé s'affiche les jours ouvrés, et les samedis que le décompte a retenus
+  const onLeave = (d: number) => team.filter((l) => l.startDate <= iso(d) && iso(d) <= l.endDate && (isBusinessDay(iso(d)) || (l.countedSaturdays ?? []).includes(iso(d))));
   const shiftMonth = (n: number) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const shiftPeriod = (n: number) => (view === 'year' ? setMonth(({ y, m }) => ({ y: y + n, m })) : shiftMonth(n));
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -223,8 +231,11 @@ export function LeavesView() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="w-full text-xs font-semibold text-theme-secondary">Nombre de jours</span>
                 <input className={`${field} w-24`} inputMode="decimal" placeholder={calc.days !== null ? frNum(calc.days) : '—'} value={manualDays} onChange={(e) => setManualDays(e.target.value)} aria-label="Nombre de jours (laisser vide pour le calcul automatique)" />
-                <span className="text-xs text-theme-secondary">{manual === null ? 'calcul automatique (jours ouvrés)' : 'saisi à la main'}</span>
+                <span className="text-xs text-theme-secondary">{manual === null ? 'calcul automatique (jours ouvrés + samedis)' : 'saisi à la main'}</span>
               </div>
+              {calc.saturdays.length > 0 && (
+                <p className="text-xs text-theme-secondary">dont {calc.saturdays.length} samedi{calc.saturdays.length > 1 ? 's' : ''} compté{calc.saturdays.length > 1 ? 's' : ''} ({satUsed}/{SATURDAY_LIMIT} samedis utilisés en {satYear})</p>
+              )}
               {calc.error && <p className="text-xs text-rose-300">{calc.error}</p>}
               {!manualValid && <p className="text-xs text-rose-300">Le nombre de jours doit être positif, par pas de 0,5.</p>}
               {late && <p className="text-xs text-amber-300">La demande de congé est à déposer 1 mois avant la date de départ. Vous pouvez l'envoyer quand même.</p>}
@@ -270,41 +281,111 @@ export function LeavesView() {
 
         {/* Calendrier d'équipe */}
         <section className={card} aria-label="Calendrier de l'équipe">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-theme-primary">Congés validés de l'équipe</h2>
-            <div className="flex items-center gap-2">
-              <button className={`${btn} text-theme-secondary hover:text-theme-primary`} onClick={() => shiftMonth(-1)} aria-label="Mois précédent"><ChevronLeft className="h-4 w-4" /></button>
-              <span className="w-36 text-center text-sm font-semibold capitalize text-theme-primary">{MONTHS[month.m]} {month.y}</span>
-              <button className={`${btn} text-theme-secondary hover:text-theme-primary`} onClick={() => shiftMonth(1)} aria-label="Mois suivant"><ChevronRight className="h-4 w-4" /></button>
+            <div className="flex items-center gap-3">
+              <div className="flex overflow-hidden rounded-lg border border-[rgba(var(--overlay-rgb),0.15)]" role="group" aria-label="Affichage du calendrier">
+                {(['month', 'year'] as const).map((v) => (
+                  <button key={v} className={`px-3 py-1.5 text-xs font-semibold transition-colors ${view === v ? 'bg-[rgba(var(--overlay-rgb),0.14)] text-theme-primary' : 'text-theme-secondary hover:text-theme-primary'}`} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'month' ? 'Mois' : 'Année'}</button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button className={`${btn} text-theme-secondary hover:text-theme-primary`} onClick={() => shiftPeriod(-1)} aria-label={view === 'year' ? 'Année précédente' : 'Mois précédent'}><ChevronLeft className="h-4 w-4" /></button>
+                <span className="w-36 text-center text-sm font-semibold capitalize text-theme-primary">{view === 'year' ? month.y : `${MONTHS[month.m]} ${month.y}`}</span>
+                <button className={`${btn} text-theme-secondary hover:text-theme-primary`} onClick={() => shiftPeriod(1)} aria-label={view === 'year' ? 'Année suivante' : 'Mois suivant'}><ChevronRight className="h-4 w-4" /></button>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-theme-secondary">
-            {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
-          </div>
-          <div className="mt-1 grid grid-cols-7 gap-1">
-            {grid.map((d, i) => {
-              if (d === null) return <div key={i} />;
-              const open = isBusinessDay(iso(d));
-              const here = onLeave(d);
-              return (
-                <div key={i} className={`min-h-[4.5rem] rounded-lg border p-1 ${open ? 'border-[rgba(var(--overlay-rgb),0.08)]' : 'border-transparent bg-[rgba(var(--overlay-rgb),0.03)] opacity-60'} ${iso(d) === todayISO() ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.4)]' : ''}`}>
-                  <div className="text-[11px] text-theme-secondary">{d}</div>
-                  <div className="flex flex-col gap-0.5">
-                    {open && here.map((l) => {
-                      const half = iso(d) === l.startDate && l.startHalf === 'pm' ? ' (ap.-midi)' : iso(d) === l.endDate && l.endHalf === 'am' ? ' (matin)' : '';
-                      return (
-                        <span key={l.id} className="truncate rounded px-1 text-[10.5px] font-medium text-theme-primary" style={{ backgroundColor: `hsl(${hueOf(l.userId)} 55% 40% / 0.45)` }} title={`${l.userName} — ${KIND_LABEL[l.kind]}`}>
-                          {l.userName.split(' ')[0]}{half}{l.userId === currentUser ? ' •' : ''}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {view === 'year' ? (
+            <YearGrid year={month.y} team={team} onPickMonth={(m) => { setMonth({ y: month.y, m }); setView('month'); }} />
+          ) : (
+            <>
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-theme-secondary">
+                {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
+              </div>
+              <div className="mt-1 grid grid-cols-7 gap-1">
+                {grid.map((d, i) => {
+                  if (d === null) return <div key={i} />;
+                  const here = onLeave(d);
+                  const open = isBusinessDay(iso(d)) || here.length > 0;
+                  return (
+                    <div key={i} className={`min-h-[4.5rem] rounded-lg border p-1 ${open ? 'border-[rgba(var(--overlay-rgb),0.08)]' : 'border-transparent bg-[rgba(var(--overlay-rgb),0.03)] opacity-60'} ${iso(d) === todayISO() ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.4)]' : ''}`}>
+                      <div className="text-[11px] text-theme-secondary">{d}</div>
+                      <div className="flex flex-col gap-0.5">
+                        {here.map((l) => {
+                          const half = iso(d) === l.startDate && l.startHalf === 'pm' ? ' (ap.-midi)' : iso(d) === l.endDate && l.endHalf === 'am' ? ' (matin)' : '';
+                          return (
+                            <span key={l.id} className="truncate rounded px-1 text-[10.5px] font-medium text-theme-primary" style={{ backgroundColor: `hsl(${hueOf(l.userId)} 55% 40% / 0.45)` }} title={`${l.userName} — ${KIND_LABEL[l.kind]}`}>
+                              {l.userName.split(' ')[0]}{half}{l.userId === currentUser ? ' •' : ''}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Vue à l'année : douze mini-calendriers, un jour de congé validé est coloré par personne. */
+function YearGrid({ year, team, onPickMonth }: { year: number; team: Leave[]; onPickMonth: (month: number) => void }) {
+  const today = todayISO();
+  const people = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const l of team) if (!seen.has(l.userId)) seen.set(l.userId, l.userName);
+    return [...seen].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+  }, [team]);
+
+  return (
+    <div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {MONTHS.map((name, m) => {
+          const offset = (new Date(year, m, 1).getDay() + 6) % 7;
+          const count = new Date(year, m + 1, 0).getDate();
+          const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+          return (
+            <div key={name}>
+              <button className="mb-1 text-xs font-bold capitalize text-theme-primary hover:underline" onClick={() => onPickMonth(m)} aria-label={`Voir ${name} ${year}`}>{name}</button>
+              <div className="grid grid-cols-7 gap-0.5 text-center text-[9px] font-semibold uppercase text-theme-secondary">
+                {WEEKDAYS.map((d) => <div key={d}>{d[0]}</div>)}
+              </div>
+              <div className="mt-0.5 grid grid-cols-7 gap-0.5">
+                {cells.map((d, i) => {
+                  if (d === null) return <div key={i} />;
+                  const date = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                  const here = team.filter((l) => l.startDate <= date && date <= l.endDate && (isBusinessDay(date) || (l.countedSaturdays ?? []).includes(date)));
+                  const colors = here.map((l) => `hsl(${hueOf(l.userId)} 55% 42%)`);
+                  const bg = colors.length === 0 ? undefined
+                    : colors.length === 1 ? colors[0]
+                    : `linear-gradient(${colors.map((c, k) => `${c} ${(k * 100) / colors.length}% ${((k + 1) * 100) / colors.length}%`).join(', ')})`;
+                  return (
+                    <div key={i} title={here.map((l) => `${l.userName} — ${KIND_LABEL[l.kind]}`).join('\n') || undefined}
+                      className={`flex h-6 items-center justify-center rounded text-[10px] ${here.length ? 'font-semibold text-white' : isBusinessDay(date) ? 'text-theme-secondary' : 'bg-[rgba(var(--overlay-rgb),0.04)] text-theme-secondary opacity-50'} ${date === today ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.6)]' : ''}`}
+                      style={bg ? { background: bg } : undefined}>
+                      {d}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {people.length > 0 && (
+        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
+          {people.map(([id, name]) => (
+            <li key={id} className="flex items-center gap-1.5 text-xs text-theme-secondary">
+              <span className="inline-block h-3 w-3 rounded" style={{ backgroundColor: `hsl(${hueOf(id)} 55% 42%)` }} />{name}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -493,6 +493,7 @@ export interface Leave {
   endHalf: LeaveHalf;
   kind: LeaveKind;
   days: number;
+  countedSaturdays: string[]; // samedis décomptés (AAAA-MM-JJ), 5 par an au maximum
   status: LeaveStatus;
   requestedAt: number;
   decidedById?: string;

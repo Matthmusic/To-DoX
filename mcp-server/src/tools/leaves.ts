@@ -17,6 +17,7 @@ interface Leave {
   endHalf: 'am' | 'pm';
   kind: string;
   days: number;
+  countedSaturdays?: string[];
   status: 'pending' | 'approved' | 'refused';
   decidedByName?: string;
   refusalReason?: string;
@@ -35,6 +36,7 @@ function describe(l: Leave) {
     au: `${l.endDate} (${HALF[l.endHalf]})`,
     nature: KIND[l.kind as keyof typeof KIND] ?? l.kind,
     jours: l.days,
+    ...(l.countedSaturdays?.length ? { samediCompte: l.countedSaturdays } : {}),
     statut: STATUS[l.status],
     ...(l.decidedByName ? { decidePar: l.decidedByName } : {}),
     ...(l.refusalReason ? { motifRefus: l.refusalReason } : {}),
@@ -49,7 +51,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
       title: 'Demander un congé',
       description:
         'Dépose une demande de congé pour l\'utilisateur connecté. Les valideurs (Jérôme, Laurent, Fred) sont notifiés. ' +
-        'Le nombre de jours est calculé (jours ouvrés, fériés exclus, demi-journées) sauf si `days` est fourni. ' +
+        'Le nombre de jours est calculé (jours ouvrés, fériés exclus, demi-journées ; chaque samedi de la période compte 1 jour dans la limite de 5 par an) sauf si `days` est fourni. ' +
         'Confirme les dates et la nature avec l\'utilisateur avant de créer.',
       inputSchema: {
         startDate: z.string().regex(ISO_DATE).describe('Premier jour de congé, YYYY-MM-DD'),
