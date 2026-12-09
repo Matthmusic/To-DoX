@@ -84,8 +84,8 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
   server.registerTool(
     'team_leaves',
     {
-      title: 'Congés validés de l\'équipe',
-      description: 'Calendrier d\'équipe : congés validés touchant la période donnée (toute la société si omise).',
+      title: 'Congés de l\'équipe',
+      description: 'Calendrier d\'équipe : congés validés ou en attente (champ statut) touchant la période donnée (toute la société si omise).',
       inputSchema: {
         from: z.string().regex(ISO_DATE).optional().describe('Début de période YYYY-MM-DD'),
         to: z.string().regex(ISO_DATE).optional().describe('Fin de période YYYY-MM-DD'),

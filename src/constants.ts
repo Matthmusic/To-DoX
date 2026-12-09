@@ -104,6 +104,7 @@ export const FIXED_USERS = [
     { id: "frederic", name: "Fédéric Menardi", email: "frederic.menardi@conception-ea.fr" },
     { id: "dominique", name: "Dominique Bichon", email: "etudes06@conception-ea.fr" },
     { id: "stephane", name: "Stephane Bayle", email: "etudes@conception-ea.fr" },
+    { id: "noah", name: "Noah Kacham", email: "noah.kacham@conception-ea.fr" },
     { id: "unassigned", name: "Non assigné", email: "" }, // Gardé pour compatibilité avec anciennes données
 ];
 

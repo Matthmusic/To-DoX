@@ -5,6 +5,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.0] — 2026-12-09
+
+### ✨ Ajouts
+- **Onglet Congés** : demande de congé (dates, matin / après-midi, nature : récupération, congés payés, sans solde), calcul automatique du nombre de jours (jours ouvrés, jours fériés français exclus, demi-journées, samedis comptés jusqu'à 5 par an et par personne), avertissement si la demande est faite à moins d'un mois du départ.
+- **Validation** : Jérôme, Laurent et Fédéric reçoivent les demandes (notification) ; un seul valideur suffit, motif obligatoire au refus. Le demandeur et les autres valideurs sont prévenus de la décision.
+- **PDF « Demande de congé »** : formulaire C.E.A rempli, avec l'avis et « Validé par … le … », téléchargeable depuis l'onglet.
+- **Calendrier d'équipe** : vues Mois et Année, une couleur et les initiales par personne, demandes en attente en transparence, numéros de semaine.
+- **MCP Claude** : outils `create_leave_request`, `list_my_leaves`, `team_leaves`, `list_pending_leaves`, `decide_leave`, `cancel_leave`.
+- Ajout de Noah Kacham à l'écran d'accueil.
+
+### 🔧 Technique
+- Nécessite todox-backend avec les migrations `add_leave_requests` et `leave_counted_saturdays` (déjà appliquées).
+
+---
+
 ## [2.4.0] — 2026-10-29
 
 ### ✨ Ajouts

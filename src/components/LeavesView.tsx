@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CalendarOff, Check, ChevronLeft, ChevronRight, FileDown, Send, Trash2, X } from 'lucide-react';
 import useStore from '../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useTheme } from '../hooks/useTheme';
+import { getInitials } from '../utils';
 import { alertModal, confirmModal } from '../utils/confirm';
 import { countLeave, isBusinessDay, isLateNotice, SATURDAY_LIMIT } from '../utils/leaveDays';
 import {
@@ -25,6 +26,21 @@ const STATUS: Record<LeaveStatus, { label: string; cls: string }> = {
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const WEEKDAYS = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
 
+/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
+function isoWeek(y: number, m: number, d: number): number {
+  const t = new Date(Date.UTC(y, m, d));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const jan1 = Date.UTC(t.getUTCFullYear(), 0, 1);
+  return Math.ceil(((t.getTime() - jan1) / 86400000 + 1) / 7);
+}
+
+/** Numéro de la semaine de la ligne commençant à l'index `row` d'une grille de mois (cases vides = null). */
+function rowWeek(y: number, m: number, cells: (number | null)[], row: number): number {
+  const day = cells.slice(row, row + 7).find((c) => c !== null);
+  return isoWeek(y, m, day ?? 1);
+}
+
+
 const card = 'rounded-2xl border border-[rgba(var(--overlay-rgb),0.1)] bg-[rgba(var(--overlay-rgb),0.04)] p-4';
 const field = 'rounded-lg border border-[rgba(var(--overlay-rgb),0.15)] bg-[rgba(var(--overlay-rgb),0.06)] px-3 py-2 text-sm text-theme-primary outline-none focus:border-[rgba(var(--overlay-rgb),0.4)]';
 const sel = `${field} pr-8`;
@@ -39,14 +55,18 @@ const period = (l: Leave) =>
     : `${frDate(l.startDate)} (${HALF_LABEL[l.startHalf]}) → ${frDate(l.endDate)} (${HALF_LABEL[l.endHalf]})`;
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Erreur inconnue');
 
-function hueOf(id: string): number {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
+// Une teinte bien distincte par personne (attribuée dans l'ordre des identifiants : stable d'un affichage à l'autre)
+const HUES = [212, 4, 142, 36, 282, 172, 330, 62, 252, 20, 100, 192];
+
+/** Style d'une pastille de congé : plein si validé, transparent à bordure pointillée si en attente. */
+function chipStyle(hue: number, status: LeaveStatus): CSSProperties {
+  return status === 'approved'
+    ? { backgroundColor: `hsl(${hue} 60% 42%)`, color: '#fff', border: '1px solid transparent' }
+    : { backgroundColor: `hsl(${hue} 60% 50% / 0.16)`, border: `1px dashed hsl(${hue} 60% 55%)` };
 }
 
 export function LeavesView() {
-  const { authToken, currentUser } = useStore(useShallow((s) => ({ authToken: s.authToken, currentUser: s.currentUser })));
+  const { authToken, currentUser, users } = useStore(useShallow((s) => ({ authToken: s.authToken, currentUser: s.currentUser, users: s.users })));
   const { activeTheme } = useTheme();
   const primary = activeTheme.palette.primary;
 
@@ -144,6 +164,11 @@ export function LeavesView() {
   const pdf = (l: Leave) => run(() => downloadLeavePdf(l, authToken!));
 
   // ── Calendrier d'équipe ──
+  const hueFor = useMemo(() => {
+    const ids = [...new Set([...users.map((u) => u.id), ...team.map((l) => l.userId)])].sort();
+    const index = new Map(ids.map((id, k) => [id, k]));
+    return (id: string) => HUES[(index.get(id) ?? 0) % HUES.length];
+  }, [users, team]);
   const grid = useMemo(() => {
     const first = new Date(month.y, month.m, 1);
     const offset = (first.getDay() + 6) % 7;
@@ -282,7 +307,7 @@ export function LeavesView() {
         {/* Calendrier d'équipe */}
         <section className={card} aria-label="Calendrier de l'équipe">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-theme-primary">Congés validés de l'équipe</h2>
+            <h2 className="text-sm font-bold text-theme-primary">Congés de l'équipe</h2>
             <div className="flex items-center gap-3">
               <div className="flex overflow-hidden rounded-lg border border-[rgba(var(--overlay-rgb),0.15)]" role="group" aria-label="Affichage du calendrier">
                 {(['month', 'year'] as const).map((v) => (
@@ -297,95 +322,117 @@ export function LeavesView() {
             </div>
           </div>
           {view === 'year' ? (
-            <YearGrid year={month.y} team={team} onPickMonth={(m) => { setMonth({ y: month.y, m }); setView('month'); }} />
+            <YearGrid year={month.y} team={team} hueFor={hueFor} onPickMonth={(m) => { setMonth({ y: month.y, m }); setView('month'); }} />
           ) : (
             <>
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-theme-secondary">
+              <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-theme-secondary">
+                <div title="Numéro de semaine">Sem</div>
                 {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
               </div>
-              <div className="mt-1 grid grid-cols-7 gap-1">
+              <div className="mt-1 grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-1">
                 {grid.map((d, i) => {
-                  if (d === null) return <div key={i} />;
+                  const wk = i % 7 === 0
+                    ? <div className="flex items-start justify-center pt-1 text-[11px] font-semibold text-theme-secondary opacity-70" title={`Semaine ${rowWeek(month.y, month.m, grid, i)}`}>{rowWeek(month.y, month.m, grid, i)}</div>
+                    : null;
+                  if (d === null) return <Fragment key={i}>{wk}<div /></Fragment>;
                   const here = onLeave(d);
                   const open = isBusinessDay(iso(d)) || here.length > 0;
                   return (
-                    <div key={i} className={`min-h-[4.5rem] rounded-lg border p-1 ${open ? 'border-[rgba(var(--overlay-rgb),0.08)]' : 'border-transparent bg-[rgba(var(--overlay-rgb),0.03)] opacity-60'} ${iso(d) === todayISO() ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.4)]' : ''}`}>
+                    <Fragment key={i}>{wk}
+                    <div className={`min-h-[4.5rem] rounded-lg border p-1 ${open ? 'border-[rgba(var(--overlay-rgb),0.08)]' : 'border-transparent bg-[rgba(var(--overlay-rgb),0.03)] opacity-60'} ${iso(d) === todayISO() ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.4)]' : ''}`}>
                       <div className="text-[11px] text-theme-secondary">{d}</div>
                       <div className="flex flex-col gap-0.5">
                         {here.map((l) => {
-                          const half = iso(d) === l.startDate && l.startHalf === 'pm' ? ' (ap.-midi)' : iso(d) === l.endDate && l.endHalf === 'am' ? ' (matin)' : '';
+                          const half = iso(d) === l.startDate && l.startHalf === 'pm' ? ' ½pm' : iso(d) === l.endDate && l.endHalf === 'am' ? ' ½am' : '';
                           return (
-                            <span key={l.id} className="truncate rounded px-1 text-[10.5px] font-medium text-theme-primary" style={{ backgroundColor: `hsl(${hueOf(l.userId)} 55% 40% / 0.45)` }} title={`${l.userName} — ${KIND_LABEL[l.kind]}`}>
-                              {l.userName.split(' ')[0]}{half}{l.userId === currentUser ? ' •' : ''}
+                            <span key={l.id} className="truncate rounded px-1 text-[10.5px] font-semibold text-theme-primary" style={chipStyle(hueFor(l.userId), l.status)} title={`${l.userName} — ${KIND_LABEL[l.kind]} (${STATUS[l.status].label.toLowerCase()})`}>
+                              {getInitials(l.userName)}{half}{l.userId === currentUser ? ' •' : ''}
                             </span>
                           );
                         })}
                       </div>
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>
             </>
           )}
+          <Legend team={team} hueFor={hueFor} />
         </section>
       </div>
     </div>
   );
 }
 
-/** Vue à l'année : douze mini-calendriers, un jour de congé validé est coloré par personne. */
-function YearGrid({ year, team, onPickMonth }: { year: number; team: Leave[]; onPickMonth: (month: number) => void }) {
-  const today = todayISO();
+/** Légende : une couleur par personne (initiales), plein = validé, transparent = en attente. */
+function Legend({ team, hueFor }: { team: Leave[]; hueFor: (id: string) => number }) {
   const people = useMemo(() => {
     const seen = new Map<string, string>();
     for (const l of team) if (!seen.has(l.userId)) seen.set(l.userId, l.userName);
     return [...seen].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
   }, [team]);
-
   return (
-    <div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {MONTHS.map((name, m) => {
-          const offset = (new Date(year, m, 1).getDay() + 6) % 7;
-          const count = new Date(year, m + 1, 0).getDate();
-          const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
-          return (
-            <div key={name}>
-              <button className="mb-1 text-xs font-bold capitalize text-theme-primary hover:underline" onClick={() => onPickMonth(m)} aria-label={`Voir ${name} ${year}`}>{name}</button>
-              <div className="grid grid-cols-7 gap-0.5 text-center text-[9px] font-semibold uppercase text-theme-secondary">
-                {WEEKDAYS.map((d) => <div key={d}>{d[0]}</div>)}
-              </div>
-              <div className="mt-0.5 grid grid-cols-7 gap-0.5">
-                {cells.map((d, i) => {
-                  if (d === null) return <div key={i} />;
-                  const date = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                  const here = team.filter((l) => l.startDate <= date && date <= l.endDate && (isBusinessDay(date) || (l.countedSaturdays ?? []).includes(date)));
-                  const colors = here.map((l) => `hsl(${hueOf(l.userId)} 55% 42%)`);
-                  const bg = colors.length === 0 ? undefined
-                    : colors.length === 1 ? colors[0]
-                    : `linear-gradient(${colors.map((c, k) => `${c} ${(k * 100) / colors.length}% ${((k + 1) * 100) / colors.length}%`).join(', ')})`;
-                  return (
-                    <div key={i} title={here.map((l) => `${l.userName} — ${KIND_LABEL[l.kind]}`).join('\n') || undefined}
-                      className={`flex h-6 items-center justify-center rounded text-[10px] ${here.length ? 'font-semibold text-white' : isBusinessDay(date) ? 'text-theme-secondary' : 'bg-[rgba(var(--overlay-rgb),0.04)] text-theme-secondary opacity-50'} ${date === today ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.6)]' : ''}`}
-                      style={bg ? { background: bg } : undefined}>
-                      {d}
-                    </div>
-                  );
-                })}
-              </div>
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-theme-secondary" aria-label="Légende">
+      {people.map(([id, name]) => (
+        <span key={id} className="flex items-center gap-1.5">
+          <span className="inline-flex h-5 min-w-[1.6rem] items-center justify-center rounded px-1 text-[10px] font-bold" style={chipStyle(hueFor(id), 'approved')}>{getInitials(name)}</span>{name}
+        </span>
+      ))}
+      <span className="flex items-center gap-1.5"><span className="inline-block h-4 w-6 rounded" style={chipStyle(212, 'pending')} />en attente de validation</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block h-4 w-6 rounded" style={chipStyle(212, 'approved')} />validé</span>
+    </div>
+  );
+}
+
+/** Vue à l'année : douze mini-calendriers ; couleur et initiales par personne, transparent = en attente. */
+function YearGrid({ year, team, hueFor, onPickMonth }: { year: number; team: Leave[]; hueFor: (id: string) => number; onPickMonth: (month: number) => void }) {
+  const today = todayISO();
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {MONTHS.map((name, m) => {
+        const offset = (new Date(year, m, 1).getDay() + 6) % 7;
+        const count = new Date(year, m + 1, 0).getDate();
+        const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+        return (
+          <div key={name}>
+            <button className="mb-1 text-xs font-bold capitalize text-theme-primary hover:underline" onClick={() => onPickMonth(m)} aria-label={`Voir ${name} ${year}`}>{name}</button>
+            <div className="grid grid-cols-[1rem_repeat(7,minmax(0,1fr))] gap-0.5 text-center text-[9px] font-semibold uppercase text-theme-secondary">
+              <div title="Numéro de semaine">S</div>
+              {WEEKDAYS.map((d) => <div key={d}>{d[0]}</div>)}
             </div>
-          );
-        })}
-      </div>
-      {people.length > 0 && (
-        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
-          {people.map(([id, name]) => (
-            <li key={id} className="flex items-center gap-1.5 text-xs text-theme-secondary">
-              <span className="inline-block h-3 w-3 rounded" style={{ backgroundColor: `hsl(${hueOf(id)} 55% 42%)` }} />{name}
-            </li>
-          ))}
-        </ul>
-      )}
+            <div className="mt-0.5 grid grid-cols-[1rem_repeat(7,minmax(0,1fr))] gap-0.5">
+              {cells.map((d, i) => {
+                const wk = i % 7 === 0
+                  ? <div className="flex h-8 items-center justify-center text-[9px] font-semibold text-theme-secondary opacity-70" title={`Semaine ${rowWeek(year, m, cells, i)}`}>{rowWeek(year, m, cells, i)}</div>
+                  : null;
+                if (d === null) return <Fragment key={i}>{wk}<div /></Fragment>;
+                const date = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const here = team.filter((l) => l.startDate <= date && date <= l.endDate && (isBusinessDay(date) || (l.countedSaturdays ?? []).includes(date)));
+                const tip = here.map((l) => `${l.userName} — ${KIND_LABEL[l.kind]} (${STATUS[l.status].label.toLowerCase()})`).join('\n') || undefined;
+                const ring = date === today ? 'ring-1 ring-[rgba(var(--overlay-rgb),0.6)]' : '';
+                if (here.length === 0) {
+                  return (
+                    <Fragment key={i}>{wk}<div title={tip} className={`flex h-8 items-center justify-center rounded text-[10px] ${isBusinessDay(date) ? 'text-theme-secondary' : 'bg-[rgba(var(--overlay-rgb),0.04)] text-theme-secondary opacity-50'} ${ring}`}>{d}</div></Fragment>
+                  );
+                }
+                const first = here[0];
+                const multi = here.length > 1;
+                // plusieurs personnes le même jour : bandes de couleur ; une seule : pastille à ses initiales
+                const style: CSSProperties = multi
+                  ? { background: `linear-gradient(${here.map((l, k) => `hsl(${hueFor(l.userId)} 60% ${l.status === 'approved' ? 42 : 50}% / ${l.status === 'approved' ? 1 : 0.4}) ${(k * 100) / here.length}% ${((k + 1) * 100) / here.length}%`).join(', ')})` }
+                  : chipStyle(hueFor(first.userId), first.status);
+                return (
+                  <Fragment key={i}>{wk}<div title={tip} className={`relative flex h-8 items-end justify-center rounded pb-0.5 text-[10px] font-bold leading-none ${first.status === 'approved' || multi ? 'text-white' : 'text-theme-primary'} ${ring}`} style={style}>
+                    <span className="absolute left-0.5 top-0.5 text-[8px] font-medium opacity-80">{d}</span>
+                    {multi ? `${here.length}×` : getInitials(first.userName)}
+                  </div></Fragment>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
