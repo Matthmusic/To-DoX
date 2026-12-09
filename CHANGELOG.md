@@ -5,6 +5,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.2] — 2026-12-09
+
+### ✨ Ajouts
+- **Sakina valideuse** : comme Jérôme, Laurent et Fédéric, elle reçoit les demandes de congé et peut les valider ou les refuser.
+- **« Toutes les demandes »** (valideurs) : vue d'ensemble des demandes en cours et validées de toute l'équipe, avec filtre, recherche par personne et téléchargement du PDF.
+- **MCP** : outil `list_all_leaves` pour les valideurs.
+
+### 🐛 Corrections
+- **Saisie d'une date au clavier** : l'onglet Congés ne plante plus quand on tape une année (valeurs intermédiaires du type 0202) ; période limitée à 366 jours.
+
+### 🔧 Technique
+- Nécessite todox-backend avec `GET /api/leaves/all` et Sakina dans la liste des valideurs (déjà déployé).
+
+---
+
 ## [2.8.1] — 2026-12-09
 
 ### 🐛 Corrections
