@@ -26,6 +26,7 @@ import {
     ShieldAlert,
     LayoutTemplate,
     Calendar,
+    CalendarOff,
 } from "lucide-react";
 import logoSvg from "../assets/To Do X.svg";
 import { QuickAddPremium } from "./QuickAddPremium";
@@ -64,8 +65,8 @@ interface KanbanHeaderPremiumProps {
     // Mentions non lues
     mentionCount: number;
     // Vue active
-    activeView: 'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage';
-    onViewChange: (view: 'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage') => void;
+    activeView: 'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage' | 'conges';
+    onViewChange: (view: 'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage' | 'conges') => void;
     // Recherche
     filterSearch: string;
     onSearchChange: (value: string) => void;
@@ -233,6 +234,7 @@ export function KanbanHeaderPremium({
         { id: 'terminées' as const, Icon: CheckCircle2, label: 'Terminées' },
         { id: 'dashboard' as const, Icon: BarChart3, label: 'Dashboard' },
         { id: 'pointage' as const, Icon: Clock, label: 'Pointage' },
+        { id: 'conges' as const, Icon: CalendarOff, label: 'Congés' },
     ];
 
     return (

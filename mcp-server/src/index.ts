@@ -2,6 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { TodoxClient } from './api.js';
+import { registerLeaveTools } from './tools/leaves.js';
 import { registerReviewTools } from './tools/review.js';
 import { registerTaskTools } from './tools/tasks.js';
 import { registerTimesheetTools } from './tools/timesheet.js';
@@ -25,16 +26,18 @@ const server = new McpServer(
   { name: 'todox', version: '0.1.0' },
   {
     instructions:
-      "Serveur MCP de To-DoX (Kanban + feuilles d'heures). Les noms de projets et titres de tâches sont en MAJUSCULES. " +
+      "Serveur MCP de To-DoX (Kanban, feuilles d'heures, demandes de congé). Les noms de projets et titres de tâches sont en MAJUSCULES. " +
       'Statuts : todo → doing → review → done. Les dates sont au format YYYY-MM-DD. ' +
       "Pour remplir une feuille d'heures : get_activity pour voir ce qui a été fait, list_projects pour les noms exacts, " +
-      "proposer la répartition à l'utilisateur, puis set_time_entries une fois validée.",
+      "proposer la répartition à l'utilisateur, puis set_time_entries une fois validée. " +
+      "Congés : create_leave_request, list_my_leaves, team_leaves ; les valideurs (Jérôme, Laurent, Fred) utilisent list_pending_leaves et decide_leave.",
   }
 );
 
 registerTaskTools(server, client);
 registerReviewTools(server, client);
 registerTimesheetTools(server, client);
+registerLeaveTools(server, client);
 
 async function main() {
   await server.connect(new StdioServerTransport());

@@ -278,7 +278,10 @@ export type AppNotifType =
   | 'review_rejected'    // Corrections demandées
   | 'review_stale'       // En révision depuis trop longtemps
   | 'comment_mention'    // @mention dans un commentaire
-  | 'comment_added';     // Nouveau commentaire sur une tâche où on est impliqué
+  | 'comment_added'     // Nouveau commentaire sur une tâche où on est impliqué
+  | 'leave_requested'   // Demande de congé à valider (valideurs uniquement)
+  | 'leave_approved'    // Congé validé
+  | 'leave_refused';    // Congé refusé
 
 /**
  * Notification in-app (workflow de révision)
@@ -286,7 +289,8 @@ export type AppNotifType =
 export interface AppNotification {
   id: string;
   type: AppNotifType;
-  taskId: string;
+  taskId?: string;       // absent pour les notifications de congé
+  leaveRequestId?: string; // présent pour les notifications de congé
   taskTitle: string;
   fromUserId: string;
   toUserId: string;
@@ -471,4 +475,43 @@ export interface ActivityLog {
   type: ActivityType;
   details: Record<string, unknown>;
   createdAt: number;
+}
+
+// ── Demandes de congé ──────────────────────────────────────────────────────────
+
+export type LeaveKind = 'recuperation' | 'conges_payes' | 'sans_solde';
+export type LeaveHalf = 'am' | 'pm';
+export type LeaveStatus = 'pending' | 'approved' | 'refused';
+
+export interface Leave {
+  id: string;
+  userId: string;
+  userName: string;
+  startDate: string; // AAAA-MM-JJ
+  startHalf: LeaveHalf;
+  endDate: string;
+  endHalf: LeaveHalf;
+  kind: LeaveKind;
+  days: number;
+  status: LeaveStatus;
+  requestedAt: number;
+  decidedById?: string;
+  decidedByName?: string;
+  decidedAt?: number;
+  refusalReason?: string;
+  lateNotice: boolean; // demande déposée à moins d'un mois du départ
+}
+
+export interface LeaveInput {
+  startDate: string;
+  startHalf: LeaveHalf;
+  endDate: string;
+  endHalf: LeaveHalf;
+  kind: LeaveKind;
+  days?: number;
+}
+
+export interface LeaveConfig {
+  validatorIds: string[];
+  isValidator: boolean;
 }

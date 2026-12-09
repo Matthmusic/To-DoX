@@ -31,6 +31,7 @@ const TimelineView = lazy(() => import("./components/TimelineView").then(m => ({
 const DashboardView = lazy(() => import("./components/DashboardView").then(m => ({ default: m.DashboardView })));
 const TermineesView = lazy(() => import("./components/TermineesView").then(m => ({ default: m.TermineesView })));
 const TimesheetView = lazy(() => import("./components/TimesheetView").then(m => ({ default: m.TimesheetView })));
+const LeavesView = lazy(() => import("./components/LeavesView").then(m => ({ default: m.LeavesView })));
 const WeeklyReportModal = lazy(() => import("./components/WeeklyReportModal").then(m => ({ default: m.WeeklyReportModal })));
 const ArchivePanel = lazy(() => import("./components/archive/ProjectArchivePanel").then(m => ({ default: m.ProjectArchivePanel })));
 const TaskArchivePanel = lazy(() => import("./components/archive/TaskArchivePanel").then(m => ({ default: m.TaskArchivePanel })));
@@ -197,7 +198,7 @@ export default function ToDoX() {
     const [showClaudePanel, setShowClaudePanel] = useState<boolean>(shouldShowClaudeOnboarding);
     const [contextMenu, setContextMenu] = useState<ContextMenuData | null>(null);
     const [centeredTask, setCenteredTask] = useState<Task | null>(null);
-    const [activeView, setActiveView] = useState<'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage'>('kanban');
+    const [activeView, setActiveView] = useState<'kanban' | 'timeline' | 'dashboard' | 'terminées' | 'pointage' | 'conges'>('kanban');
     const importFileRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<{ focus: () => void }>(null);
     const quickAddRef = useRef<{ focus: () => void; prefillProject: (project: string) => void }>(null);
@@ -254,6 +255,13 @@ export default function ToDoX() {
         window.addEventListener('todox:openTask', handler);
         return () => window.removeEventListener('todox:openTask', handler);
     }, [handleOpenTaskById]);
+
+    // Ouvrir l'onglet Congés (depuis une notification de demande de congé)
+    useEffect(() => {
+        const handler = () => setActiveView('conges');
+        window.addEventListener('todox:openLeaves', handler);
+        return () => window.removeEventListener('todox:openLeaves', handler);
+    }, []);
 
     // Ouvrir une tâche en mode modal centré (depuis le dashboard)
     useEffect(() => {
@@ -532,6 +540,10 @@ export default function ToDoX() {
                 ) : activeView === 'pointage' ? (
                     <ErrorBoundary name="TimesheetView">
                         <TimesheetView />
+                    </ErrorBoundary>
+                ) : activeView === 'conges' ? (
+                    <ErrorBoundary name="LeavesView">
+                        <LeavesView />
                     </ErrorBoundary>
                 ) : (
                     <ErrorBoundary name="DashboardView">

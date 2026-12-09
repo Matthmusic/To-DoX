@@ -4,6 +4,7 @@ import {
     Bell, MessageCircle, CheckCheck, Trash2,
     CheckCircle2, RotateCcw, Eye, Clock, AtSign,
     ChevronRight, Sparkles, MessagesSquare, History,
+    CalendarOff, CalendarCheck, CalendarX,
 } from "lucide-react";
 import useStore from "../store/useStore";
 import { useShallow } from 'zustand/react/shallow';
@@ -58,6 +59,9 @@ function getNotifIcon(type: AppNotification["type"]) {
         case "review_stale":     return <Clock className={`${cls} text-orange-300`} />;
         case "comment_mention":  return <AtSign className={`${cls} text-cyan-300`} />;
         case "comment_added":    return <MessageCircle className={`${cls} text-sky-300`} />;
+        case "leave_requested":  return <CalendarOff className={`${cls} text-violet-300`} />;
+        case "leave_approved":   return <CalendarCheck className={`${cls} text-emerald-300`} />;
+        case "leave_refused":    return <CalendarX className={`${cls} text-rose-300`} />;
     }
 }
 
@@ -240,8 +244,14 @@ export function RightSidebar() {
 
     const handleNotifClick = (notif: (typeof myNotifs)[number]) => {
         markNotificationRead(notif.id);
-        if (!tasks.find(t => t.id === notif.taskId)) return;
-        setHighlightedTaskId(notif.taskId);
+        if (notif.leaveRequestId) {
+            window.dispatchEvent(new CustomEvent('todox:openLeaves'));
+            setIsOpen(false);
+            return;
+        }
+        const taskId = notif.taskId;
+        if (!taskId || !tasks.find(t => t.id === taskId)) return;
+        setHighlightedTaskId(taskId);
         setIsOpen(false);
         setShakingBell(false);
     };

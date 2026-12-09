@@ -24,6 +24,19 @@ npm install
 npm run build
 ```
 
+## Congés
+
+| Outil | Rôle |
+|---|---|
+| `create_leave_request` | Dépose une demande (dates, matin/après-midi, nature) ; les valideurs sont notifiés, les jours sont calculés (jours ouvrés, fériés exclus) |
+| `list_my_leaves` | Mes demandes et leur statut |
+| `team_leaves` | Congés validés de l'équipe sur une période |
+| `list_pending_leaves` | Demandes à traiter (valideurs : Jérôme, Laurent, Fred) |
+| `decide_leave` | Valider ou refuser (motif obligatoire au refus) — valideurs uniquement |
+| `cancel_leave` | Annuler une demande encore en attente |
+
+Le PDF du formulaire se télécharge depuis l'onglet « Congés » de l'app.
+
 ## Configuration
 
 Trois variables d'environnement :
