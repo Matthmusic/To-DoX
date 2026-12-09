@@ -102,7 +102,7 @@ export const FIXED_USERS = [
     { id: "laurent", name: "Laurent Marques", email: "laurent.marques@conception-ea.fr" },
     { id: "sakina", name: "Sakina Benhed", email: "contact@conception-ea.fr" },
     { id: "frederic", name: "Fédéric Menardi", email: "frederic.menardi@conception-ea.fr" },
-    { id: "dominique", name: "Dominique Bichon", email: "binchod@wanadoo.fr" },
+    { id: "dominique", name: "Dominique Bichon", email: "bichond@wanadoo.fr" },
     { id: "stephane", name: "Stephane Bayle", email: "etudes@conception-ea.fr" },
     { id: "noah", name: "Noah Kacham", email: "etudes06@conception-ea.fr" },
     { id: "unassigned", name: "Non assigné", email: "" }, // Gardé pour compatibilité avec anciennes données
