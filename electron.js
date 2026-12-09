@@ -176,6 +176,11 @@ function createWindow() {
 const claudeIntegration = require('./claude-integration');
 claudeIntegration.registerClaudeIntegration(ipcMain);
 
+// Windows : les notifications natives ne s'affichent que si l'AppUserModelID du processus est
+// celui du raccourci créé par l'installateur NSIS (= build.appId de package.json). Sans cet appel,
+// Windows les ignore sans erreur.
+if (process.platform === 'win32') app.setAppUserModelId('com.matthmusic.todox');
+
 // Gestion du cycle de vie de l'app
 app.whenReady().then(() => {
   claudeIntegration.refreshOnStartup().catch((e) => console.warn('[claude-mcp]', e.message));
