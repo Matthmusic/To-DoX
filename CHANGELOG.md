@@ -27,7 +27,7 @@ Inclut aussi tout le contenu de la 2.8.2 (Sakina valideuse, vue « Toutes les de
 ## [2.8.2] — 2026-12-09
 
 ### ✨ Ajouts
-- **Sakina valideuse** : comme Jérôme, Laurent et Fédéric, elle reçoit les demandes de congé et peut les valider ou les refuser.
+- **Sakina valideuse** : comme Jérôme, Laurent et Frédéric, elle reçoit les demandes de congé et peut les valider ou les refuser.
 - **« Toutes les demandes »** (valideurs) : vue d'ensemble des demandes en cours et validées de toute l'équipe, avec filtre, recherche par personne et téléchargement du PDF.
 - **MCP** : outil `list_all_leaves` pour les valideurs.
 
@@ -42,7 +42,7 @@ Inclut aussi tout le contenu de la 2.8.2 (Sakina valideuse, vue « Toutes les de
 ## [2.8.1] — 2026-12-09
 
 ### 🐛 Corrections
-- **Comptes** : Noah Kacham se connecte avec `etudes06@conception-ea.fr` ; Dominique Bichon passe sur `bichond@wanadoo.fr`. Liste des profils de l'écran d'accueil mise à jour.
+- **Comptes** : Noah Khacham se connecte avec `etudes06@conception-ea.fr` ; Dominique Bichon passe sur `bichond@wanadoo.fr`. Liste des profils de l'écran d'accueil mise à jour.
 
 ---
 
@@ -50,11 +50,11 @@ Inclut aussi tout le contenu de la 2.8.2 (Sakina valideuse, vue « Toutes les de
 
 ### ✨ Ajouts
 - **Onglet Congés** : demande de congé (dates, matin / après-midi, nature : récupération, congés payés, sans solde), calcul automatique du nombre de jours (jours ouvrés, jours fériés français exclus, demi-journées, samedis comptés jusqu'à 5 par an et par personne), avertissement si la demande est faite à moins d'un mois du départ.
-- **Validation** : Jérôme, Laurent et Fédéric reçoivent les demandes (notification) ; un seul valideur suffit, motif obligatoire au refus. Le demandeur et les autres valideurs sont prévenus de la décision.
+- **Validation** : Jérôme, Laurent et Frédéric reçoivent les demandes (notification) ; un seul valideur suffit, motif obligatoire au refus. Le demandeur et les autres valideurs sont prévenus de la décision.
 - **PDF « Demande de congé »** : formulaire C.E.A rempli, avec l'avis et « Validé par … le … », téléchargeable depuis l'onglet.
 - **Calendrier d'équipe** : vues Mois et Année, une couleur et les initiales par personne, demandes en attente en transparence, numéros de semaine.
 - **MCP Claude** : outils `create_leave_request`, `list_my_leaves`, `team_leaves`, `list_pending_leaves`, `decide_leave`, `cancel_leave`.
-- Ajout de Noah Kacham à l'écran d'accueil.
+- Ajout de Noah Khacham à l'écran d'accueil.
 
 ### 🔧 Technique
 - Nécessite todox-backend avec les migrations `add_leave_requests` et `leave_counted_saturdays` (déjà appliquées).

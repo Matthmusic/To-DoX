@@ -13,7 +13,7 @@ import {
 import type { Leave, LeaveConfig, LeaveHalf, LeaveKind, LeaveStatus } from '../types';
 
 // Onglet « Congés » : demande (formulaire du modèle papier C.E.A), suivi de mes demandes, file de
-// validation et vue d'ensemble pour les valideurs (Jérôme, Laurent, Fédéric, Sakina), calendrier d'équipe, PDF.
+// validation et vue d'ensemble pour les valideurs (Jérôme, Laurent, Frédéric, Sakina), calendrier d'équipe, PDF.
 
 const REFRESH_MS = 10_000;
 const KIND_LABEL: Record<LeaveKind, string> = { recuperation: 'Récupération', conges_payes: 'Congés payés', sans_solde: 'Sans solde' };

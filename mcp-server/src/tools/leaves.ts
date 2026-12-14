@@ -5,7 +5,7 @@ import { ISO_DATE } from '../helpers.js';
 import { ok, safe } from './common.js';
 
 // Demandes de congé : mêmes routes (/api/leaves) que l'onglet « Congés » de l'app. Les valideurs
-// (Jérôme, Laurent, Fédéric, Sakina) sont désignés par le backend ; seuls eux reçoivent les demandes et
+// (Jérôme, Laurent, Frédéric, Sakina) sont désignés par le backend ; seuls eux reçoivent les demandes et
 // peuvent les valider ou les refuser. Le PDF est généré par l'app (bouton « PDF » de la demande).
 
 interface Leave {
@@ -50,7 +50,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
     {
       title: 'Demander un congé',
       description:
-        'Dépose une demande de congé pour l\'utilisateur connecté. Les valideurs (Jérôme, Laurent, Fédéric, Sakina) sont notifiés. ' +
+        'Dépose une demande de congé pour l\'utilisateur connecté. Les valideurs (Jérôme, Laurent, Frédéric, Sakina) sont notifiés. ' +
         'Le nombre de jours est calculé (jours ouvrés, fériés exclus, demi-journées ; chaque samedi de la période compte 1 jour dans la limite de 5 par an) sauf si `days` est fourni. ' +
         'Confirme les dates et la nature avec l\'utilisateur avant de créer.',
       inputSchema: {
@@ -75,7 +75,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
     'list_pending_leaves',
     {
       title: 'Demandes de congé à traiter',
-      description: 'Liste les demandes en attente de décision. Réservé aux valideurs (Jérôme, Laurent, Fédéric, Sakina).',
+      description: 'Liste les demandes en attente de décision. Réservé aux valideurs (Jérôme, Laurent, Frédéric, Sakina).',
       inputSchema: {},
     },
     safe(async () => ok((await client.get<Leave[]>('/api/leaves/pending')).map(describe)))
@@ -85,7 +85,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
     'list_all_leaves',
     {
       title: 'Toutes les demandes de congé',
-      description: 'Vue d\'ensemble de toutes les demandes en cours et validées de la société. Réservé aux valideurs (Jérôme, Laurent, Fédéric, Sakina).',
+      description: 'Vue d\'ensemble de toutes les demandes en cours et validées de la société. Réservé aux valideurs (Jérôme, Laurent, Frédéric, Sakina).',
       inputSchema: {
         status: z.enum(['pending', 'approved']).optional().describe('Seulement les demandes en attente (pending) ou validées (approved)'),
         year: z.number().int().optional().describe('Seulement les demandes qui touchent cette année (AAAA)'),
@@ -123,7 +123,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
       title: 'Valider ou refuser un congé',
       description:
         'Valide ou refuse une demande de congé en attente, au nom de l\'utilisateur connecté (qui doit être un valideur : ' +
-        'Jérôme, Laurent, Fédéric ou Sakina). Un seul valideur suffit. Un motif est obligatoire pour un refus. ' +
+        'Jérôme, Laurent, Frédéric ou Sakina). Un seul valideur suffit. Un motif est obligatoire pour un refus. ' +
         'Demande toujours une confirmation explicite à l\'utilisateur avant de décider.',
       inputSchema: {
         leaveId: z.string(),
