@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.5] — 2026-12-14
+
+### 🐛 Corrections
+- **Noms** : « Frédéric Menardi » et « Noah Khacham » (orthographe corrigée dans l'écran d'accueil ; déjà corrigée côté serveur).
+
+### 🔧 Technique
+- Les versions stables sont désormais publiées automatiquement par la CI (plus de brouillon à publier à la main).
+
+---
+
 ## [2.8.4] — 2026-12-09
 
 ### 🐛 Corrections
