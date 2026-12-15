@@ -24,11 +24,11 @@ export function WhatsNewModal({ entry, onClose }: { entry: WhatsNewEntry; onClos
 
     return (
         <div
-            className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm"
+            className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm"
             role="dialog"
             aria-label={`Nouveautés de To-DoX ${entry.version}`}
         >
-            <div className="flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[rgba(var(--overlay-rgb),0.2)] bg-theme-secondary shadow-2xl">
+            <div style={{ width: "min(96vw, calc((100vh - 150px) * 16 / 9))" }} className="flex flex-col overflow-hidden rounded-2xl border border-[rgba(var(--overlay-rgb),0.2)] bg-theme-secondary shadow-2xl">
                 <div className="flex items-center gap-2 px-5 py-3">
                     <Sparkles className="h-4 w-4 text-cyan-300" />
                     <span className="text-sm font-semibold text-slate-100">Nouveautés de To-DoX {entry.version}</span>

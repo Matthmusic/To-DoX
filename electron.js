@@ -169,7 +169,9 @@ function createWindow() {
     title: 'To-DoX - Gestion de tâches intelligente'
   });
 
+  // Ouverte agrandie (plein écran fenêtré)
   mainWindow.once('ready-to-show', () => {
+    mainWindow.maximize();
     mainWindow.show();
   });
 
