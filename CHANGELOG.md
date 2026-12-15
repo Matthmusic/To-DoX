@@ -5,23 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
-## [2.8.6-dev.2] — 2026-12-15
-
-### 🎨 Interface
-- Installateur : nouvelle image latérale To-DoX (même style que NEXUS et Nodial), aussi à la désinstallation.
-
-### 🔧 Technique
-- Serveur mis à jour : l'annulation des congés validés fonctionne.
-
----
-
-## [2.8.6-dev.1] — 2026-12-15
+## [2.8.6] — 2026-12-15
 
 ### ✨ Nouveautés
 - **To-DoX reste actif en arrière-plan** : la croix cache la fenêtre au lieu de quitter. Icône près de l'horloge (clic = ouvrir ; clic droit → Ouvrir / Quitter). Les notifications Windows continuent d'arriver fenêtre fermée.
 - **Rappel des congés à valider** : chaque jour à 10h (ou au démarrage s'il est plus tard), les valideurs reçoivent une notification Windows tant qu'une demande attend une décision.
-- **Annuler un congé validé** : possible tant que le congé n'est pas terminé ; les valideurs sont prévenus. Pour changer de dates, annuler puis refaire une demande. *(Nécessite le serveur à jour.)*
+- **Annuler un congé validé** : possible tant que le congé n'est pas terminé ; les valideurs sont prévenus. Pour changer de dates, annuler puis refaire une demande.
 - Clic sur une notification de congé (Windows ou dans l'application) : ouvre l'onglet Congés et surligne la demande.
+
+### 🎨 Interface
+- Installateur : nouvelle image latérale To-DoX (même style que NEXUS et Nodial), aussi à la désinstallation.
 
 ### 🔧 Technique
 - Instance unique : relancer To-DoX réaffiche la fenêtre existante.
