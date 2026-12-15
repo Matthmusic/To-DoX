@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.9] — 2026-12-15
+
+### 🎨 Interface
+- To-DoX s'ouvre **agrandi** au lancement.
+- La vidéo « Nouveautés » s'affiche en grand (quasi plein écran).
+
+---
+
 ## [2.8.8] — 2026-12-15
 
 ### 🐛 Corrections
