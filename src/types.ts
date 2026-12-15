@@ -140,9 +140,8 @@ export interface ElectronAPI {
   selectProjectFolder: () => Promise<{ success: boolean; path?: string; canceled?: boolean; name?: string }>;
   sendNotification: (title: string, body: string, tag?: string, leaveId?: string) => Promise<void>;
   requestNotificationPermission: () => Promise<boolean>;
-  // Lien todox://leave/:id (e-mail de demande de congé)
+  // Clic sur une notification Windows de congé
   onOpenLeave?: (callback: (leaveId: string) => void) => () => void;
-  takePendingLeave?: () => Promise<string | null>;
   logError: (errorLog: ErrorLog) => Promise<{ success: boolean; logPath?: string; error?: string }>;
   setNativeTheme: (source: 'light' | 'dark' | 'system') => Promise<boolean>;
   getSystemTheme: () => Promise<'light' | 'dark'>;

@@ -231,64 +231,23 @@ claudeIntegration.registerClaudeIntegration(ipcMain);
 // Windows les ignore sans erreur.
 if (process.platform === 'win32') app.setAppUserModelId('com.matthmusic.todox');
 
-// ── Liens todox://leave/:id (e-mails de demande de congé) ──
-// Une seule instance : un clic sur le lien quand To-DoX tourne déjà arrive dans 'second-instance'
-// (Windows passe l'URL dans la ligne de commande) au lieu d'ouvrir une deuxième fenêtre.
-const DEEP_LINK_SCHEME = 'todox';
-let pendingLeaveId = null;
-
-function leaveIdFromUrl(url) {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== `${DEEP_LINK_SCHEME}:` || u.hostname !== 'leave') return null;
-    const id = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ''));
-    return /^[\w-]{1,64}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
-const leaveIdFromArgv = (argv) => leaveIdFromUrl(argv.find((a) => a.startsWith(`${DEEP_LINK_SCHEME}://`)) || '');
-
-function openLeaveFromLink(leaveId) {
-  if (!leaveId) return;
-  // Gardé jusqu'à ce que l'interface (connectée) le consomme, et envoyé tout de suite si elle écoute déjà
-  pendingLeaveId = leaveId;
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    showMainWindow();
-    mainWindow.webContents.send('open-leave', leaveId);
-  }
+// Clic sur une notification Windows de congé : réaffiche la fenêtre (souvent cachée près de l'horloge)
+// et ouvre l'onglet Congés sur la demande
+function openLeaveFromNotification(leaveId) {
+  showMainWindow();
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-leave', leaveId);
 }
 
-ipcMain.handle('deeplink:take-leave', () => {
-  const id = pendingLeaveId;
-  pendingLeaveId = null;
-  return id;
-});
-
+// Une seule instance : relancer To-DoX (raccourci, démarrage) alors qu'il tourne en arrière-plan
+// réaffiche la fenêtre existante au lieu d'en ouvrir une deuxième
 if (!app.requestSingleInstanceLock()) {
-  // Une instance tourne déjà : elle reçoit nos arguments (et le lien) via 'second-instance'
   app.quit();
   process.exit(0);
 }
-app.on('second-instance', (_event, argv) => {
-  const leaveId = leaveIdFromArgv(argv);
-  if (leaveId) openLeaveFromLink(leaveId);
-  else showMainWindow();
-});
-// macOS : l'URL arrive par 'open-url' (y compris au lancement)
-app.on('open-url', (event, url) => {
-  event.preventDefault();
-  openLeaveFromLink(leaveIdFromUrl(url));
-});
-// Lancement par le lien alors que To-DoX était fermé
-pendingLeaveId = leaveIdFromArgv(process.argv);
+app.on('second-instance', () => showMainWindow());
 
 // Gestion du cycle de vie de l'app
 app.whenReady().then(() => {
-  // Enregistre todox:// pour l'utilisateur courant (l'installateur le fait aussi). Pas en dev :
-  // le lien lancerait electron.exe sans l'application.
-  if (app.isPackaged && !app.isDefaultProtocolClient(DEEP_LINK_SCHEME)) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
-
   claudeIntegration.refreshOnStartup().catch((e) => console.warn('[claude-mcp]', e.message));
   // Enregistrer le protocole app:// pour servir les fichiers locaux
   if (!isDev) {
@@ -778,7 +737,7 @@ ipcMain.handle('send-notification', async (_event, title, body, tag, leaveId) =>
     // Gérer le clic sur la notification (focus sur la fenêtre)
     // (la fenêtre peut être cachée dans la zone de notification : on la réaffiche)
     notification.on('click', () => {
-      if (leaveId) openLeaveFromLink(String(leaveId));
+      if (leaveId) openLeaveFromNotification(String(leaveId));
       else showMainWindow();
     });
 

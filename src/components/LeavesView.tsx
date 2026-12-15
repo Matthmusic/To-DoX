@@ -65,7 +65,7 @@ function chipStyle(hue: number, status: LeaveStatus): CSSProperties {
     : { backgroundColor: `hsl(${hue} 60% 50% / 0.16)`, border: `1px dashed hsl(${hue} 60% 55%)` };
 }
 
-// Mise en évidence d'une demande (lien todox://leave/:id d'un e-mail, ou clic sur une notification).
+// Mise en évidence d'une demande (clic sur une notification de congé).
 // nonce change à chaque demande d'ouverture, même pour la même demande.
 export type LeaveFocus = { id: string; nonce: number };
 

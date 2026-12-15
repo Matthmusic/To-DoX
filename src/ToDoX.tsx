@@ -61,6 +61,7 @@ import { useFilters } from "./hooks/useFilters";
 import { useDragAndDrop } from "./hooks/useDragAndDrop";
 import { useDefaultShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useNotifications } from "./hooks/useNotifications";
+import { useLeaveReminder } from "./hooks/useLeaveReminder";
 
 // Contexts
 import { ShortcutsProvider, type ShortcutsContextValue } from "./contexts/ShortcutsContext";
@@ -257,8 +258,8 @@ export default function ToDoX() {
         return () => window.removeEventListener('todox:openTask', handler);
     }, [handleOpenTaskById]);
 
-    // Ouvrir l'onglet Congés, sur une demande précise si on la connaît : notification de congé,
-    // ou lien todox://leave/:id d'un e-mail (transmis par le processus principal)
+    // Ouvrir l'onglet Congés, sur une demande précise si on la connaît : notification de congé
+    // dans l'application, ou notification Windows (transmise par le processus principal)
     const [leaveFocus, setLeaveFocus] = useState<LeaveFocus | null>(null);
     useEffect(() => {
         const open = (leaveId?: string | null) => {
@@ -267,11 +268,7 @@ export default function ToDoX() {
         };
         const handler = (e: Event) => open((e as CustomEvent<{ leaveId?: string } | null>).detail?.leaveId);
         window.addEventListener('todox:openLeaves', handler);
-        const api = window.electronAPI;
-        // Le processus principal garde aussi le lien en attente (fenêtre pas encore connectée) : on le consomme
-        const off = api?.onOpenLeave?.((leaveId) => { api.takePendingLeave?.().catch(() => {}); open(leaveId); });
-        // Lien cliqué alors que l'application était fermée (ou avant la connexion)
-        api?.takePendingLeave?.().then(open).catch(() => {});
+        const off = window.electronAPI?.onOpenLeave?.(open);
         return () => { window.removeEventListener('todox:openLeaves', handler); off?.(); };
     }, []);
 
@@ -381,6 +378,7 @@ export default function ToDoX() {
 
     // === NOTIFICATIONS SYSTÈME ===
     useNotifications();
+    useLeaveReminder(notificationsEnabled);
 
     // === OUTLOOK SYNC ===
     const { fetchOutlookEvents, icsExportPath, icsViewPath, icsServerUrl } = useOutlookSync();
