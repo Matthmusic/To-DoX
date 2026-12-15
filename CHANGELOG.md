@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.6-dev.2] — 2026-12-15
+
+### 🎨 Interface
+- Installateur : nouvelle image latérale To-DoX (même style que NEXUS et Nodial), aussi à la désinstallation.
+
+### 🔧 Technique
+- Serveur mis à jour : l'annulation des congés validés fonctionne.
+
+---
+
 ## [2.8.6-dev.1] — 2026-12-15
 
 ### ✨ Nouveautés
