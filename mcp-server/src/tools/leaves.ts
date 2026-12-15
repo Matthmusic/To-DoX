@@ -140,7 +140,7 @@ export function registerLeaveTools(server: McpServer, client: TodoxClient) {
     'cancel_leave',
     {
       title: 'Annuler une demande de congé',
-      description: 'Annule une demande de l\'utilisateur connecté tant qu\'elle est en attente de décision.',
+      description: 'Annule une demande de l\'utilisateur connecté : en attente, ou validée tant que le congé n\'est pas terminé (les valideurs sont alors prévenus). Pour changer de dates, annuler puis refaire une demande.',
       inputSchema: { leaveId: z.string() },
     },
     safe(async ({ leaveId }) => {

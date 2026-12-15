@@ -68,6 +68,14 @@
   "build": {
     "appId": "com.matthmusic.todox",
     "productName": "To-DoX",
+    "protocols": [
+      {
+        "name": "To-DoX",
+        "schemes": [
+          "todox"
+        ]
+      }
+    ],
     "copyright": "Copyright © 2025 Matthmusic",
     "directories": {
       "output": "release",

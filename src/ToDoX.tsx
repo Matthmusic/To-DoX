@@ -32,6 +32,7 @@ const DashboardView = lazy(() => import("./components/DashboardView").then(m => 
 const TermineesView = lazy(() => import("./components/TermineesView").then(m => ({ default: m.TermineesView })));
 const TimesheetView = lazy(() => import("./components/TimesheetView").then(m => ({ default: m.TimesheetView })));
 const LeavesView = lazy(() => import("./components/LeavesView").then(m => ({ default: m.LeavesView })));
+type LeaveFocus = import("./components/LeavesView").LeaveFocus;
 const WeeklyReportModal = lazy(() => import("./components/WeeklyReportModal").then(m => ({ default: m.WeeklyReportModal })));
 const ArchivePanel = lazy(() => import("./components/archive/ProjectArchivePanel").then(m => ({ default: m.ProjectArchivePanel })));
 const TaskArchivePanel = lazy(() => import("./components/archive/TaskArchivePanel").then(m => ({ default: m.TaskArchivePanel })));
@@ -256,11 +257,22 @@ export default function ToDoX() {
         return () => window.removeEventListener('todox:openTask', handler);
     }, [handleOpenTaskById]);
 
-    // Ouvrir l'onglet Congés (depuis une notification de demande de congé)
+    // Ouvrir l'onglet Congés, sur une demande précise si on la connaît : notification de congé,
+    // ou lien todox://leave/:id d'un e-mail (transmis par le processus principal)
+    const [leaveFocus, setLeaveFocus] = useState<LeaveFocus | null>(null);
     useEffect(() => {
-        const handler = () => setActiveView('conges');
+        const open = (leaveId?: string | null) => {
+            setActiveView('conges');
+            if (leaveId) setLeaveFocus({ id: leaveId, nonce: Date.now() });
+        };
+        const handler = (e: Event) => open((e as CustomEvent<{ leaveId?: string } | null>).detail?.leaveId);
         window.addEventListener('todox:openLeaves', handler);
-        return () => window.removeEventListener('todox:openLeaves', handler);
+        const api = window.electronAPI;
+        // Le processus principal garde aussi le lien en attente (fenêtre pas encore connectée) : on le consomme
+        const off = api?.onOpenLeave?.((leaveId) => { api.takePendingLeave?.().catch(() => {}); open(leaveId); });
+        // Lien cliqué alors que l'application était fermée (ou avant la connexion)
+        api?.takePendingLeave?.().then(open).catch(() => {});
+        return () => { window.removeEventListener('todox:openLeaves', handler); off?.(); };
     }, []);
 
     // Ouvrir une tâche en mode modal centré (depuis le dashboard)
@@ -543,7 +555,7 @@ export default function ToDoX() {
                     </ErrorBoundary>
                 ) : activeView === 'conges' ? (
                     <ErrorBoundary name="LeavesView">
-                        <LeavesView />
+                        <LeavesView focus={leaveFocus} />
                     </ErrorBoundary>
                 ) : (
                     <ErrorBoundary name="DashboardView">

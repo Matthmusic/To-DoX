@@ -48,7 +48,7 @@ const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-
 
 const frDate = (iso: string) => iso.split('-').reverse().join('/');
 const frNum = (n: number) => String(n).replace('.', ',');
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-JJ, date locale
 const period = (l: Leave) =>
   l.startDate === l.endDate && l.startHalf === 'am' && l.endHalf === 'pm'
     ? frDate(l.startDate)
@@ -65,7 +65,11 @@ function chipStyle(hue: number, status: LeaveStatus): CSSProperties {
     : { backgroundColor: `hsl(${hue} 60% 50% / 0.16)`, border: `1px dashed hsl(${hue} 60% 55%)` };
 }
 
-export function LeavesView() {
+// Mise en évidence d'une demande (lien todox://leave/:id d'un e-mail, ou clic sur une notification).
+// nonce change à chaque demande d'ouverture, même pour la même demande.
+export type LeaveFocus = { id: string; nonce: number };
+
+export function LeavesView({ focus }: { focus?: LeaveFocus | null } = {}) {
   const { authToken, currentUser, users } = useStore(useShallow((s) => ({ authToken: s.authToken, currentUser: s.currentUser, users: s.users })));
   const { activeTheme } = useTheme();
   const primary = activeTheme.palette.primary;
@@ -112,6 +116,28 @@ export function LeavesView() {
     const t = setInterval(refresh, REFRESH_MS);
     return () => clearInterval(t);
   }, [refresh]);
+
+  // Défile jusqu'à la demande ciblée dès qu'elle est affichée, puis la surligne quelques secondes
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [focusDone, setFocusDone] = useState<number | null>(null);
+  useEffect(() => {
+    if (!focus || focusDone === focus.nonce) return;
+    const el = document.querySelector<HTMLElement>(`[data-leave-id="${CSS.escape(focus.id)}"]`);
+    if (!el) {
+      // Demande introuvable une fois les listes chargées : déjà traitée ou annulée
+      if (config && focusDone !== focus.nonce) {
+        setFocusDone(focus.nonce);
+        if (![...mine, ...pending, ...all].some((l) => l.id === focus.id)) alertModal('Cette demande de congé n\'existe plus (annulée entre-temps).');
+      }
+      return;
+    }
+    setFocusDone(focus.nonce);
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlight(focus.id);
+    const t = setTimeout(() => setHighlight(null), 4000);
+    return () => clearTimeout(t);
+  }, [focus, focusDone, config, mine, pending, all]);
+  const hl = (id: string): CSSProperties | undefined => (highlight === id ? { boxShadow: `0 0 0 2px ${primary}` } : undefined);
 
   const run = async (fn: () => Promise<unknown>) => {
     try { await fn(); await refresh(); } catch (e) { await alertModal(errMsg(e)); }
@@ -171,6 +197,13 @@ export function LeavesView() {
     setReason('');
   });
   const pdf = (l: Leave) => run(() => downloadLeavePdf(l, authToken!));
+  // Un congé validé peut être annulé tant qu'il n'est pas terminé ; pour changer de dates, on refait une demande.
+  const cancel = (l: Leave) => run(async () => {
+    const msg = l.status === 'approved'
+      ? `Annuler ce congé validé (${period(l)}) ? Les valideurs seront prévenus. Pour changer les dates, faites ensuite une nouvelle demande.`
+      : 'Annuler cette demande de congé ?';
+    if (await confirmModal(msg)) await cancelLeave(l.id, authToken!);
+  });
   const shownAll = useMemo(() => {
     const q = allQuery.trim().toLowerCase();
     return all.filter((l) => (allFilter === 'all' || l.status === allFilter) && (!q || l.userName.toLowerCase().includes(q)));
@@ -216,7 +249,7 @@ export function LeavesView() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {pending.map((l) => (
-                  <li key={l.id} className="rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3">
+                  <li key={l.id} data-leave-id={l.id} className={`rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3 transition-shadow`} style={hl(l.id)}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-theme-primary">{l.userName} · {KIND_LABEL[l.kind]} · {frNum(l.days)} j</div>
@@ -264,7 +297,7 @@ export function LeavesView() {
             ) : (
               <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto pr-1">
                 {shownAll.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3">
+                  <li key={l.id} data-leave-id={l.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3 transition-shadow`} style={hl(l.id)}>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-theme-primary">{l.userName} · {KIND_LABEL[l.kind]} · {frNum(l.days)} j</span>
@@ -329,7 +362,7 @@ export function LeavesView() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {mine.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3">
+                  <li key={l.id} data-leave-id={l.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(var(--overlay-rgb),0.08)] p-3 transition-shadow`} style={hl(l.id)}>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-theme-primary">{KIND_LABEL[l.kind]} · {frNum(l.days)} j</span>
@@ -342,8 +375,8 @@ export function LeavesView() {
                     </div>
                     <div className="flex items-center gap-2">
                       <button className={`${btn} bg-[rgba(var(--overlay-rgb),0.08)] text-theme-primary hover:bg-[rgba(var(--overlay-rgb),0.14)]`} onClick={() => pdf(l)}><FileDown className="h-3.5 w-3.5" />PDF</button>
-                      {l.status === 'pending' && (
-                        <button className={`${btn} text-rose-300 hover:bg-rose-500/15`} aria-label="Annuler la demande" onClick={() => run(async () => { if (await confirmModal('Annuler cette demande de congé ?')) await cancelLeave(l.id, authToken!); })}><Trash2 className="h-3.5 w-3.5" />Annuler</button>
+                      {(l.status === 'pending' || (l.status === 'approved' && l.endDate >= todayISO())) && (
+                        <button className={`${btn} text-rose-300 hover:bg-rose-500/15`} aria-label="Annuler la demande" onClick={() => cancel(l)}><Trash2 className="h-3.5 w-3.5" />Annuler</button>
                       )}
                     </div>
                   </li>

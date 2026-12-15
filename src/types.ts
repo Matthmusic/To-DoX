@@ -140,6 +140,9 @@ export interface ElectronAPI {
   selectProjectFolder: () => Promise<{ success: boolean; path?: string; canceled?: boolean; name?: string }>;
   sendNotification: (title: string, body: string, tag?: string) => Promise<void>;
   requestNotificationPermission: () => Promise<boolean>;
+  // Lien todox://leave/:id (e-mail de demande de congé)
+  onOpenLeave?: (callback: (leaveId: string) => void) => () => void;
+  takePendingLeave?: () => Promise<string | null>;
   logError: (errorLog: ErrorLog) => Promise<{ success: boolean; logPath?: string; error?: string }>;
   setNativeTheme: (source: 'light' | 'dark' | 'system') => Promise<boolean>;
   getSystemTheme: () => Promise<'light' | 'dark'>;
@@ -281,7 +284,8 @@ export type AppNotifType =
   | 'comment_added'     // Nouveau commentaire sur une tâche où on est impliqué
   | 'leave_requested'   // Demande de congé à valider (valideurs uniquement)
   | 'leave_approved'    // Congé validé
-  | 'leave_refused';    // Congé refusé
+  | 'leave_refused'     // Congé refusé
+  | 'leave_cancelled';  // Congé validé annulé par le demandeur (valideurs)
 
 /**
  * Notification in-app (workflow de révision)

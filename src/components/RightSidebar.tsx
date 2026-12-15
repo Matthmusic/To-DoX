@@ -4,7 +4,7 @@ import {
     Bell, MessageCircle, CheckCheck, Trash2,
     CheckCircle2, RotateCcw, Eye, Clock, AtSign,
     ChevronRight, Sparkles, MessagesSquare, History,
-    CalendarOff, CalendarCheck, CalendarX,
+    CalendarOff, CalendarCheck, CalendarX, CalendarMinus,
 } from "lucide-react";
 import useStore from "../store/useStore";
 import { useShallow } from 'zustand/react/shallow';
@@ -62,6 +62,7 @@ function getNotifIcon(type: AppNotification["type"]) {
         case "leave_requested":  return <CalendarOff className={`${cls} text-violet-300`} />;
         case "leave_approved":   return <CalendarCheck className={`${cls} text-emerald-300`} />;
         case "leave_refused":    return <CalendarX className={`${cls} text-rose-300`} />;
+        case "leave_cancelled":  return <CalendarMinus className={`${cls} text-amber-300`} />;
     }
 }
 
@@ -244,8 +245,8 @@ export function RightSidebar() {
 
     const handleNotifClick = (notif: (typeof myNotifs)[number]) => {
         markNotificationRead(notif.id);
-        if (notif.leaveRequestId) {
-            window.dispatchEvent(new CustomEvent('todox:openLeaves'));
+        if (notif.type.startsWith('leave_')) {
+            window.dispatchEvent(new CustomEvent('todox:openLeaves', { detail: { leaveId: notif.leaveRequestId } }));
             setIsOpen(false);
             return;
         }

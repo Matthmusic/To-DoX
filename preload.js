@@ -49,6 +49,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendNotification: (title, body, tag) => ipcRenderer.invoke('send-notification', title, body, tag),
   requestNotificationPermission: () => ipcRenderer.invoke('request-notification-permission'),
 
+  // Lien todox://leave/:id (e-mail de demande de congé)
+  onOpenLeave: (callback) => {
+    const handler = (_event, leaveId) => callback(leaveId);
+    ipcRenderer.on('open-leave', handler);
+    return () => ipcRenderer.removeListener('open-leave', handler);
+  },
+  takePendingLeave: () => ipcRenderer.invoke('deeplink:take-leave'),
+
   // Error logging
   logError: (errorLog) => ipcRenderer.invoke('log-error', errorLog),
 

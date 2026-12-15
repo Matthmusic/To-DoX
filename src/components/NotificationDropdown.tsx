@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CheckCircle2, RotateCcw, Eye, Clock, CheckCheck, Trash2, MessageCircle, AtSign, CalendarOff, CalendarCheck, CalendarX } from "lucide-react";
+import { Bell, CheckCircle2, RotateCcw, Eye, Clock, CheckCheck, Trash2, MessageCircle, AtSign, CalendarOff, CalendarCheck, CalendarX, CalendarMinus } from "lucide-react";
 import useStore from "../store/useStore";
 import { useShallow } from 'zustand/react/shallow';
 import type { AppNotification } from "../types";
@@ -22,6 +22,7 @@ function getNotifIcon(type: AppNotification["type"]) {
         case "leave_requested":  return <CalendarOff className="h-3.5 w-3.5 text-violet-400" />;
         case "leave_approved":   return <CalendarCheck className="h-3.5 w-3.5 text-emerald-400" />;
         case "leave_refused":    return <CalendarX className="h-3.5 w-3.5 text-rose-400" />;
+        case "leave_cancelled":  return <CalendarMinus className="h-3.5 w-3.5 text-amber-400" />;
     }
 }
 
@@ -120,7 +121,7 @@ export function NotificationDropdown({ onClose, onTaskClick, anchorRef }: Notifi
                             <button
                                 onClick={() => {
                                     markNotificationRead(notif.id);
-                                    if (notif.leaveRequestId) window.dispatchEvent(new CustomEvent('todox:openLeaves'));
+                                    if (notif.type.startsWith('leave_')) window.dispatchEvent(new CustomEvent('todox:openLeaves', { detail: { leaveId: notif.leaveRequestId } }));
                                     else if (notif.taskId) onTaskClick(notif.taskId);
                                     onClose();
                                 }}
