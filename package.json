@@ -160,7 +160,9 @@
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
       "warningsAsErrors": false,
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp"
     }
   }
 }
