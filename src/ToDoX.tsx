@@ -197,10 +197,15 @@ export default function ToDoX() {
         api?.whatsNewCheck?.().then(({ version, show }) => {
             if (!show) return;
             const entry = whatsNewFor(version);
+            // Notée comme vue seulement quand on la ferme (Passer / Fermer) : si la fenêtre n'a pas
+            // été vue, elle revient au prochain démarrage. Sans vidéo pour cette version : tout de suite.
             if (entry) setWhatsNew(entry);
-            // Notée comme vue dès l'affichage (ou tout de suite s'il n'y a pas de vidéo pour cette version)
-            api.whatsNewMarkSeen?.().catch(() => {});
+            else api.whatsNewMarkSeen?.().catch(() => {});
         }).catch(() => {});
+    }, []);
+    const closeWhatsNew = useCallback(() => {
+        setWhatsNew(null);
+        window.electronAPI?.whatsNewMarkSeen?.().catch(() => {});
     }, []);
     const [showSearch, setShowSearch] = useState(false);
     const [showNotificationsPanel, setShowNotificationsPanel] = useState(false);
@@ -665,7 +670,7 @@ export default function ToDoX() {
                 />
             )}
 
-            {whatsNew && <WhatsNewModal entry={whatsNew} onClose={() => setWhatsNew(null)} />}
+            {whatsNew && <WhatsNewModal entry={whatsNew} onClose={closeWhatsNew} />}
 
             {showHelpPanel && (
                 <ShortcutsHelpPanel

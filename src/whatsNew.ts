@@ -5,6 +5,8 @@ export type WhatsNewEntry = { version: string; video: string };
 
 const ENTRIES: WhatsNewEntry[] = [
   { version: '2.8.7', video: 'whats-new/2.8.7.webm' },
+  // Même contenu que la 2.8.7 (l'ouverture automatique de la 2.8.7 ne s'est pas faite chez tout le monde)
+  { version: '2.8.8', video: 'whats-new/2.8.8.webm' },
 ];
 
 export const baseVersion = (v: string) => v.replace(/-.*$/, '');

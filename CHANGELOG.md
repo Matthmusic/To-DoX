@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.8] — 2026-12-15
+
+### 🐛 Corrections
+- **Vidéo « Nouveautés »** : elle ne s'ouvrait pas toujours au premier lancement après la mise à jour. Détection de l'installation existante élargie, et la version n'est notée comme vue qu'après avoir fermé la vidéo (Passer / Fermer). Un clic à côté ne la ferme plus ; une vidéo illisible affiche un message.
+- La vidéo des nouveautés est proposée à nouveau à ceux qui ne l'ont pas vue.
+
+---
+
 ## [2.8.7] — 2026-12-15
 
 ### ✨ Nouveautés

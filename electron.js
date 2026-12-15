@@ -241,10 +241,11 @@ function openLeaveFromNotification(leaveId) {
 }
 
 // ── Vidéo « Nouveautés » au premier lancement après une mise à jour ──
-// La dernière version vue est notée dans userData. Une installation neuve ne montre rien :
-// auth-tokens.json n'existe que si To-DoX a déjà servi sur ce poste (lu avant toute écriture).
+// La dernière version vue est notée dans userData. Une installation neuve ne montre rien : on regarde,
+// avant que cette session n'écrive quoi que ce soit, si To-DoX a déjà laissé des fichiers sur ce poste.
 const WHATS_NEW_FILE = () => path.join(app.getPath('userData'), 'whats-new-seen.json');
-const hadPreviousInstall = fsSync.existsSync(path.join(app.getPath('userData'), 'auth-tokens.json'));
+const hadPreviousInstall = ['auth-tokens.json', 'Local Storage', 'Preferences', 'claude-mcp.json', 'tray-hint-shown', 'logs']
+  .some((name) => fsSync.existsSync(path.join(app.getPath('userData'), name)));
 
 function writeWhatsNewSeen(version) {
   try { fsSync.writeFileSync(WHATS_NEW_FILE(), JSON.stringify({ version })); } catch (e) { console.warn('[whats-new]', e.message); }
