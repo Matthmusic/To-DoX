@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>To-DoX 2.8.7</title>
+<style>
+@font-face { font-family: Inter; src: url(../assets/InterVariable.woff2) format('woff2'); font-weight: 100 900; }
+:root { --bg:#030513; --blue:#0089e0; --cyan:#22d3ee; --text:#e6edf7; --mute:#94a3b8; --card:#0d1326; --line:rgba(255,255,255,.08); }
+* { box-sizing: border-box; }
+html, body { margin:0; width:1600px; height:900px; overflow:hidden; background:var(--bg); font-family:Inter, system-ui, sans-serif; color:var(--text); }
+.abs { position:absolute; }
+#stage { position:relative; width:1600px; height:900px; overflow:hidden;
+  background: radial-gradient(1200px 700px at 75% 30%, #0c2448 0%, rgba(3,5,19,0) 60%), radial-gradient(900px 600px at 10% 90%, #1a0d3a 0%, rgba(3,5,19,0) 60%), var(--bg); }
+#grid { inset:0; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 48px 48px; }
+
+/* ── Bureau Windows ── */
+#taskbar { left:0; right:0; bottom:0; height:52px; background:rgba(16,20,34,.92); border-top:1px solid var(--line); display:flex; align-items:center; justify-content:center; gap:10px; backdrop-filter: blur(12px); }
+.tb-ico { width:36px; height:36px; border-radius:8px; background:rgba(255,255,255,.06); }
+.tb-ico.win { background: conic-gradient(from 0deg, #4cc2ff 0 25%, #3aa8ef 0 50%, #2d8fd8 0 75%, #4cc2ff 0); border-radius:4px; width:26px; height:26px; margin-right:6px; }
+#tray { right:14px; bottom:0; height:52px; display:flex; align-items:center; gap:14px; font-size:13px; color:#dbe4f0; }
+#trayIcon { width:30px; height:30px; border-radius:7px; display:grid; place-items:center; position:relative; }
+#trayIcon img { width:18px; height:18px; }
+#trayRing { inset:-6px; border-radius:10px; border:2px solid var(--cyan); opacity:0; }
+.tray-sym { width:16px; height:12px; border:2px solid #c7d2e0; border-radius:3px; opacity:.8; }
+#clock { text-align:right; line-height:1.25; position:relative; width:64px; height:34px; }
+#clock span { position:absolute; right:0; }
+
+/* ── Fenêtre To-DoX ── */
+.win { left:540px; top:110px; width:960px; height:600px; border-radius:14px; background:#070b1b; border:1px solid rgba(255,255,255,.1); box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(0,137,224,.15); overflow:hidden; transform-origin: 100% 100%; }
+.titlebar { height:40px; display:flex; align-items:center; padding:0 14px; gap:10px; border-bottom:1px solid var(--line); font-size:13px; color:var(--mute); }
+.titlebar img { width:18px; }
+.titlebar .ctl { margin-left:auto; display:flex; gap:18px; color:#cbd5e1; font-size:15px; }
+.titlebar .x { width:30px; height:24px; display:grid; place-items:center; border-radius:6px; position:relative; }
+#xHover { inset:0; border-radius:6px; background:#e11d48; opacity:0; }
+.tabs { display:flex; gap:6px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+.tab { padding:6px 12px; border-radius:8px; color:var(--mute); }
+.tab.on { background:rgba(0,137,224,.18); color:#e0f2fe; }
+.kanban { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:16px; }
+.col { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:10px; height:470px; }
+.col h4 { margin:0 0 10px; font-size:12px; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+.k { height:58px; border-radius:9px; background:rgba(255,255,255,.05); margin-bottom:8px; border-left:3px solid var(--c,#0089e0); }
+
+.leaves { padding:18px 22px; display:flex; flex-direction:column; gap:14px; }
+.lv-h { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; }
+.badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; }
+.sect { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+.sect h5 { margin:0 0 10px; font-size:13px; }
+.item { border:1px solid var(--line); border-radius:11px; padding:11px 13px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:rgba(255,255,255,.015); position:relative; }
+.item b { font-size:13.5px; }
+.item small { display:block; color:var(--mute); font-size:12px; margin-top:3px; }
+.btn { font-size:12px; font-weight:600; padding:6px 11px; border-radius:8px; display:inline-flex; gap:6px; align-items:center; position:relative; }
+.st { font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; margin-left:8px; }
+
+/* ── Notifications Windows ── */
+.toast { right:18px; bottom:70px; width:400px; border-radius:12px; background:rgba(32,36,50,.97); border:1px solid rgba(255,255,255,.12); box-shadow:0 18px 50px rgba(0,0,0,.55); padding:14px 16px; font-size:13px; }
+.toast .app { display:flex; align-items:center; gap:8px; color:#aab4c4; font-size:12px; margin-bottom:8px; }
+.toast .app img { width:16px; }
+.toast .t { font-weight:700; font-size:14.5px; margin-bottom:4px; color:#f8fafc; }
+.toast .b { color:#cbd5e1; line-height:1.4; }
+
+.menu { width:200px; border-radius:10px; background:rgba(36,40,56,.98); border:1px solid rgba(255,255,255,.12); box-shadow:0 14px 40px rgba(0,0,0,.5); padding:6px; font-size:13.5px; }
+.menu div { padding:8px 12px; border-radius:6px; }
+.menu hr { border:0; border-top:1px solid rgba(255,255,255,.1); margin:4px 6px; }
+
+.modal-bg { inset:0; background:rgba(0,0,0,.55); }
+.modal { left:50%; top:50%; width:460px; margin-left:-230px; margin-top:-90px; background:#111830; border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:20px; font-size:14px; line-height:1.5; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+
+/* ── Textes ── */
+.headline { left:70px; top:150px; width:430px; }
+.kicker { font-size:14px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--cyan); margin-bottom:14px; }
+.headline h2 { font-size:46px; line-height:1.08; margin:0 0 18px; font-weight:800; letter-spacing:-.02em; }
+.headline p { font-size:19px; line-height:1.5; color:#b6c2d4; margin:0 0 12px; }
+.headline p b { color:#fff; }
+.num { font-size:13px; font-weight:800; color:#030513; background:var(--cyan); border-radius:99px; width:28px; height:28px; display:inline-grid; place-items:center; margin-right:10px; vertical-align:3px; }
+
+#cursor { width:26px; height:26px; left:0; top:0; z-index:50; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+#ripple { width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; border:3px solid rgba(255,255,255,.85); z-index:49; opacity:0; }
+
+#intro, #outro { inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:60; background: radial-gradient(900px 600px at 50% 45%, #0c2448 0%, var(--bg) 70%); }
+#intro img, #outro img { width:150px; }
+#intro h1, #outro h1 { font-size:84px; margin:28px 0 6px; font-weight:800; letter-spacing:-.03em; }
+#intro .ver { font-size:26px; color:var(--cyan); font-weight:700; letter-spacing:.12em; }
+#intro .sub, #outro .sub { font-size:24px; color:#b6c2d4; margin-top:20px; }
+.chips { display:flex; gap:12px; margin-top:34px; }
+.chip { font-size:17px; font-weight:600; padding:10px 18px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); }
+
+/* ── Installateur ── */
+#installer { left:600px; top:170px; width:640px; height:480px; background:#f3f3f3; color:#111; border-radius:10px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.6); font-family: 'Segoe UI', Inter, sans-serif; }
+#installer .bar { height:34px; background:#fff; display:flex; align-items:center; gap:8px; padding:0 12px; font-size:12.5px; border-bottom:1px solid #ddd; }
+#installer .bar img { width:16px; }
+#installer .body { display:flex; height:380px; background:#fff; }
+#installer .side { width:199px; height:380px; background:#060913; position:relative; overflow:hidden; }
+#installer .side img { width:199px; height:381px; display:block; image-rendering:auto; }
+#installer .oldside { position:absolute; inset:0; background:#0e74d8; display:grid; place-items:center; }
+#installer .content { padding:22px 26px; font-size:13px; }
+#installer h3 { font-size:19px; margin:0 0 18px; font-weight:700; }
+#installer .chk { display:flex; gap:8px; align-items:center; margin-top:12px; }
+#installer .chk i { width:15px; height:15px; background:#0067c0; border-radius:3px; display:inline-block; }
+#installer .foot { height:66px; display:flex; justify-content:flex-end; align-items:center; gap:10px; padding:0 18px; border-top:1px solid #ddd; }
+#installer .foot span { border:1px solid #bbb; border-radius:4px; padding:5px 18px; font-size:12.5px; background:#fdfdfd; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid" class="abs"></div>
+
+  <!-- Textes des scènes -->
+  <div id="hA" class="abs headline"><div class="kicker">Nouveau</div><h2>To-DoX reste actif en arrière-plan</h2><p>La croix <b>cache la fenêtre</b> au lieu de quitter.</p><p>L'icône près de l'horloge la rouvre. <b>Clic droit → Quitter</b> pour fermer vraiment.</p></div>
+  <div id="hB" class="abs headline"><div class="kicker">Valideurs</div><h2>Un rappel chaque jour à 10h</h2><p>Tant qu'une demande de congé <b>attend une décision</b>, Sakina, Jérôme, Fred et Laurent reçoivent une notification Windows.</p><p>Elle s'arrête dès que l'un d'eux a validé ou refusé.</p></div>
+  <div id="hC" class="abs headline"><div class="kicker">Un clic</div><h2>Droit sur la bonne demande</h2><p>Cliquer sur une notification de congé ouvre l'onglet <b>Congés</b> et <b>surligne</b> la demande concernée.</p></div>
+  <div id="hD" class="abs headline"><div class="kicker">Demandeurs</div><h2>Annuler un congé déjà validé</h2><p>Possible <b>tant que le congé n'est pas terminé</b>. Les valideurs sont prévenus.</p><p>Changement de dates ? On annule, puis on refait une demande.</p></div>
+  <div id="hE" class="abs headline"><div class="kicker">Et aussi</div><h2>Un installateur aux couleurs de To-DoX</h2><p>Même style que <b>NEXUS</b> et <b>Nodial</b>, à l'installation comme à la désinstallation.</p></div>
+
+  <!-- Grande horloge (scène du rappel) -->
+  <div id="bigClock" class="abs" style="left:720px;top:190px;width:640px;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="position:relative;width:260px;height:260px;border-radius:50%;border:3px solid rgba(255,255,255,.14);background:radial-gradient(circle at 50% 40%,#0f2a52,#070b1b 70%);box-shadow:0 0 80px rgba(0,137,224,.25)">
+      <div id="hand" class="abs" style="left:128px;top:38px;width:4px;height:92px;border-radius:2px;background:#22d3ee;transform-origin:2px 92px"></div>
+      <div class="abs" style="left:126px;top:62px;width:8px;height:68px;border-radius:4px;background:#e6edf7;transform-origin:4px 68px;transform:rotate(300deg)"></div>
+      <div class="abs" style="left:122px;top:122px;width:16px;height:16px;border-radius:50%;background:#22d3ee"></div>
+    </div>
+    <div style="position:relative;height:90px;width:300px;margin-top:26px;font-size:72px;font-weight:800;letter-spacing:-.02em;text-align:center">
+      <span id="big1" class="abs" style="left:0;right:0">9:59</span><span id="big2" class="abs" style="left:0;right:0;color:#22d3ee">10:00</span>
+    </div>
+    <div id="bigSub" style="font-size:19px;color:#b6c2d4">tous les jours, tant que ce n'est pas validé</div>
+  </div>
+
+  <!-- Fenêtre To-DoX -->
+  <div id="win" class="abs win">
+    <div class="titlebar"><img src="../assets/icon.png" alt=""> To-DoX — Gestion de tâches intelligente
+      <div class="ctl"><span>—</span><span>☐</span><span class="x"><span id="xHover" class="abs"></span><span style="position:relative">✕</span></span></div>
+    </div>
+    <div class="tabs"><span id="tabK" class="tab on">Kanban</span><span class="tab">Timeline</span><span class="tab">Dashboard</span><span class="tab">Pointage</span><span id="tabC" class="tab">Congés</span></div>
+    <div id="kanban" class="abs kanban" style="left:0;right:0;top:92px">
+      <div class="col"><h4>À faire</h4><div class="k"></div><div class="k" style="--c:#a855f7"></div><div class="k"></div></div>
+      <div class="col"><h4>En cours</h4><div class="k" style="--c:#f59e0b"></div><div class="k"></div></div>
+      <div class="col"><h4>En révision</h4><div class="k" style="--c:#22d3ee"></div></div>
+      <div class="col"><h4>Terminé</h4><div class="k" style="--c:#10b981"></div><div class="k" style="--c:#10b981"></div></div>
+    </div>
+    <div id="leaves" class="abs leaves" style="left:0;right:0;top:92px">
+      <div class="lv-h"><span style="color:#22d3ee">▦</span> Congés <span class="badge" style="background:#f43f5e;color:#fff">1 à traiter</span></div>
+      <div class="sect"><h5>Demandes à traiter</h5>
+        <div id="noahItem" class="item"><div><b>Noah Khacham · Congés payés · 6 j</b><small>du 11/01 (matin) au 16/01 (après-midi)</small></div>
+          <div style="display:flex;gap:8px"><span class="btn" style="background:rgba(255,255,255,.08)">PDF</span><span class="btn" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Valider</span><span class="btn" style="background:rgba(244,63,94,.15);color:#fda4af">✕ Refuser</span></div>
+          <div id="noahRing" class="abs" style="inset:-3px;border-radius:13px;border:2px solid #22d3ee;box-shadow:0 0 24px rgba(34,211,238,.45);opacity:0"></div>
+        </div>
+      </div>
+      <div class="sect"><h5>Toutes les demandes</h5>
+        <div class="item" style="opacity:.7"><div><b>Sandro Menardi · Récupération · 1 j</b><small>du 22/12 au 22/12</small></div><span class="st" style="background:rgba(16,185,129,.15);color:#6ee7b7">Validée</span></div>
+      </div>
+    </div>
+    <div id="mine" class="abs leaves" style="left:0;right:0;top:92px">
+      <div class="lv-h"><span style="color:#22d3ee">▦</span> Congés</div>
+      <div class="sect" style="height:420px"><h5>Mes demandes</h5>
+        <div id="myItem" class="item" style="overflow:hidden"><div><b>Congés payés · 5 j</b><span class="st" style="background:rgba(16,185,129,.15);color:#6ee7b7">Validée</span><small>du 03/02 (matin) au 07/02 (après-midi)</small><small>Validée par Jérôme Voltarel</small></div>
+          <div style="display:flex;gap:8px"><span class="btn" style="background:rgba(255,255,255,.08)">PDF</span><span id="cancelBtn" class="btn" style="color:#fda4af">🗑 Annuler<span id="cancelHover" class="abs" style="inset:0;border-radius:8px;background:rgba(244,63,94,.18);opacity:0"></span></span></div>
+        </div>
+        <div id="myItem2" class="item" style="margin-top:10px;opacity:.75"><div><b>Récupération · 1 j</b><span class="st" style="background:rgba(16,185,129,.15);color:#6ee7b7">Validée</span><small>du 18/12 au 18/12</small></div><span class="btn" style="background:rgba(255,255,255,.08)">PDF</span></div>
+      </div>
+    </div>
+    <div id="modalBg" class="abs modal-bg"></div>
+    <div id="modal" class="abs modal">Annuler ce congé validé (du 03/02 au 07/02) ? Les valideurs seront prévenus. Pour changer les dates, faites ensuite une nouvelle demande.
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><span class="btn" style="color:#94a3b8">Non</span><span id="okBtn" class="btn" style="background:#0089e0;color:#fff">Confirmer</span></div>
+    </div>
+  </div>
+
+  <!-- Barre des tâches -->
+  <div id="taskbar" class="abs"><span class="tb-ico win"></span><span class="tb-ico"></span><span class="tb-ico"></span><span id="tbApp" class="tb-ico" style="display:grid;place-items:center;background:rgba(0,137,224,.22)"><img src="../assets/icon.png" style="width:20px" alt=""></span><span class="tb-ico"></span></div>
+  <div id="tray" class="abs">
+    <span class="tray-sym"></span>
+    <span id="trayIcon"><span id="trayRing" class="abs"></span><img src="../assets/icon.png" alt=""></span>
+    <span style="font-size:15px">🔊</span>
+    <div id="clock"><span id="c1">09:59<br>mar. 16/12</span><span id="c2">10:00<br>mar. 16/12</span></div>
+  </div>
+
+  <!-- Notifications Windows -->
+  <div id="toastHint" class="abs toast"><div class="app"><img src="../assets/icon.png" alt="">To-DoX</div><div class="t">To-DoX reste actif en arrière-plan</div><div class="b">Vous continuez à recevoir les notifications. Pour quitter : clic droit sur l'icône To-DoX près de l'horloge, puis « Quitter ».</div></div>
+  <div id="toastRem" class="abs toast"><div class="app"><img src="../assets/icon.png" alt="">To-DoX · maintenant</div><div class="t">Congés à valider</div><div class="b">Le congé de Noah Khacham attend toujours une validation.</div><div id="remHover" class="abs" style="inset:0;border-radius:12px;background:rgba(255,255,255,.06);opacity:0"></div></div>
+  <div id="toastCancel" class="abs toast"><div class="app"><img src="../assets/icon.png" alt="">To-DoX · chez les valideurs</div><div class="t">To-Do X</div><div class="b">Frédéric Menardi a annulé son congé validé du 03/02 au 07/02 (5 j)</div></div>
+
+  <div id="menu" class="abs menu" style="right:96px;bottom:62px"><div id="mOpen">Ouvrir To-DoX</div><hr><div id="mQuit">Quitter</div></div>
+
+  <!-- Installateur -->
+  <div id="installer" class="abs">
+    <div class="bar"><img src="../assets/icon.png" alt="">Installation de To-DoX</div>
+    <div class="body">
+      <div class="side"><img src="../assets/sidebar.png" alt=""><div id="oldSide" class="oldside"><div style="width:90px;height:110px;border:6px solid #fff;border-radius:8px;opacity:.9"></div></div></div>
+      <div class="content"><h3>Fin de l'installation de To-DoX</h3><div>To-DoX a été installé sur votre ordinateur.</div><div style="margin-top:10px">Cliquez sur Fermer pour quitter le programme d'installation.</div>
+        <div class="chk" style="margin-top:28px"><i></i>Lancer To-DoX</div><div class="chk"><i></i>Lancer To-DoX au démarrage de Windows</div></div>
+    </div>
+    <div class="foot"><span style="color:#999">&lt; Précédent</span><span style="border-color:#0067c0">Fermer</span><span style="color:#999">Annuler</span></div>
+  </div>
+
+  <img id="cursor" class="abs" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 2 L4 19 L8.5 15 L11.5 22 L14.5 20.7 L11.6 14 L18 14 Z' fill='white' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>" alt="">
+  <div id="ripple" class="abs"></div>
+
+  <div id="intro" class="abs"><img id="iLogo" src="../assets/icon.png" alt=""><h1 id="iTitle">To-DoX</h1><div id="iVer" class="ver">NOUVEAUTÉS · VERSION 2.8.7</div>
+    <div class="chips"><span class="chip c1">Arrière-plan</span><span class="chip c2">Rappel de 10h</span><span class="chip c3">Annulation de congé</span></div></div>
+  <div id="outro" class="abs"><img src="../assets/icon.png" alt=""><h1>Bonne utilisation !</h1><div class="sub">Pour revoir cette vidéo : menu de To-DoX → <b style="color:#fff">Quoi de neuf</b></div></div>
+</div>
+
+<script>
+// Animations pilotées par le temps : chaque image est calculée pour un instant précis (render(t))
+const $ = (id) => document.getElementById(id);
+const seen = new Set();
+function A(el, kf, start, dur, easing = 'cubic-bezier(.22,.8,.24,1)', forceFill) {
+  if (typeof el === 'string') el = el.startsWith('.') ? document.querySelector(el) : $(el);
+  const key = el.id + el.className + ':' + Object.keys(kf[0]).sort().join(',');
+  const fill = forceFill || (seen.has(key) ? 'forwards' : 'both');
+  seen.add(key);
+  el.animate(kf, { delay: start, duration: dur, fill, easing }).pause();
+}
+const show = (el, s, d = 500, from = 'translateY(16px)') => A(el, [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], s, d);
+const hide = (el, s, d = 400, to = 'translateY(-10px)') => A(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: to }], s, d, 'ease-in');
+const fadeIn = (el, s, d = 400) => A(el, [{ opacity: 0 }, { opacity: 1 }], s, d, 'ease-out');
+const fadeOut = (el, s, d = 400) => A(el, [{ opacity: 1 }, { opacity: 0 }], s, d, 'ease-in');
+
+// Curseur : suite de positions [t, x, y]
+const path = [];
+function cur(t, x, y) { path.push([t, x, y]); }
+function click(t) { A('ripple', [{ opacity: .9, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(1.3)' }], t, 450, 'ease-out', 'forwards'); A('cursor', [{ scale: 1 }, { scale: .82 }, { scale: 1 }], t, 220, 'linear', 'forwards'); }
+
+function init() {
+
+// ── Intro 0 → 4.6 s
+A('iLogo', [{ opacity: 0, transform: 'scale(.4) rotate(-20deg)' }, { opacity: 1, transform: 'scale(1.08) rotate(0)' }, { opacity: 1, transform: 'scale(1)' }], 200, 900);
+show('iTitle', 700, 600);
+show('iVer', 1000, 600);
+show('.c1', 1500, 450); show('.c2', 1700, 450); show('.c3', 1900, 450);
+fadeOut('intro', 4100, 600);
+
+// ── Scène A : arrière-plan (4.6 → 16)
+show('hA', 4600, 700, 'translateX(-30px)');
+show('win', 4400, 700, 'scale(.96)');
+fadeOut('leaves', 0, 1); fadeOut('mine', 0, 1); fadeOut('modalBg', 0, 1); fadeOut('modal', 0, 1);
+fadeOut('toastHint', 0, 1); fadeOut('toastRem', 0, 1); fadeOut('toastCancel', 0, 1); fadeOut('menu', 0, 1); fadeOut('installer', 0, 1);
+fadeOut('c2', 0, 1); fadeOut('cursor', 0, 1);
+fadeIn('cursor', 5200, 300);
+cur(5200, 980, 620); cur(6500, 1470, 131);
+fadeIn('xHover', 6400, 150);
+click(6800);
+A('win', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(60px,170px) scale(.12)' }], 7000, 650, 'cubic-bezier(.5,0,.75,0)');
+A('tbApp', [{ opacity: 1 }, { opacity: 0 }], 7300, 300);
+A('trayRing', [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)' }], 7550, 900, 'ease-out');
+A('toastHint', [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 7900, 500);
+A('toastHint', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px)' }], 11300, 400, 'ease-in');
+cur(9400, 1290, 600); cur(11700, 1460, 874);
+click(12000);
+A('menu', [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 12100, 250);
+cur(12500, 1460, 874); cur(13100, 1420, 772);
+A('mOpen', [{ background: 'rgba(255,255,255,0)' }, { background: 'rgba(255,255,255,.1)' }], 13000, 150);
+cur(13800, 1420, 772); cur(14400, 1420, 816);
+A('mOpen', [{ background: 'rgba(255,255,255,.1)' }, { background: 'rgba(255,255,255,0)' }], 14300, 150);
+A('mQuit', [{ background: 'rgba(255,255,255,0)' }, { background: 'rgba(255,255,255,.1)' }], 14300, 150);
+fadeOut('menu', 15400, 250);
+hide('hA', 15600, 500);
+
+// ── Scène B : rappel de 10h (16 → 26.5)
+show('hB', 16200, 700, 'translateX(-30px)');
+cur(15600, 1420, 816); cur(16600, 1290, 690);
+A('clock', [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }], 17400, 500);
+fadeOut('c1', 19000, 250); fadeIn('c2', 19000, 250);
+A('clock', [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 19600, 500);
+A('toastRem', [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 19900, 550);
+A('trayRing', [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)' }], 19900, 900, 'ease-out');
+A('bigClock', [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], 16300, 700);
+A('hand', [{ transform: 'rotate(330deg)' }, { transform: 'rotate(360deg)' }], 16800, 2200, 'cubic-bezier(.5,0,.2,1)');
+fadeOut('big2', 0, 1); fadeOut('big1', 19000, 200); A('big2', [{ opacity: 0, transform: 'translateY(20px) scale(.9)' }, { opacity: 1, transform: 'none' }], 19000, 400);
+fadeOut('bigSub', 0, 1); show('bigSub', 19800, 500);
+A('bigClock', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 25300, 500, 'ease-in');
+hide('hB', 26000, 500);
+
+// ── Scène C : clic sur la notification (26.5 → 34.5)
+show('hC', 26600, 700, 'translateX(-30px)');
+cur(24200, 1290, 690); cur(26000, 1380, 790);
+fadeIn('remHover', 25900, 150);
+click(26600);
+A('toastRem', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px)' }], 26800, 350, 'ease-in');
+A('tbApp', [{ opacity: 0 }, { opacity: 1 }], 26900, 300);
+fadeOut('kanban', 26000, 1); fadeIn('leaves', 26000, 1);
+A('tabK', [{ background: 'rgba(0,137,224,.18)', color: '#e0f2fe' }, { background: 'rgba(0,0,0,0)', color: '#94a3b8' }], 26000, 1);
+A('tabC', [{ background: 'rgba(0,0,0,0)', color: '#94a3b8' }, { background: 'rgba(0,137,224,.18)', color: '#e0f2fe' }], 26000, 1);
+A('win', [{ opacity: 0, transform: 'translate(60px,170px) scale(.12)' }, { opacity: 1, transform: 'none' }], 27000, 650);
+A('noahRing', [{ opacity: 0 }, { opacity: 1 }, { opacity: .55 }, { opacity: 1 }, { opacity: .55 }, { opacity: 1 }], 27900, 2400, 'ease-in-out');
+fadeOut('noahRing', 32600, 500);
+cur(27200, 1380, 790); cur(28800, 1240, 470);
+hide('hC', 34000, 500);
+
+// ── Scène D : annulation d'un congé validé (34.5 → 47.5)
+show('hD', 34600, 700, 'translateX(-30px)');
+fadeOut('leaves', 34200, 300); fadeIn('mine', 34400, 400);
+cur(34600, 1240, 470); cur(36400, 1405, 337);
+fadeIn('cancelHover', 36300, 150);
+click(36700);
+fadeIn('modalBg', 36900, 250);
+A('modal', [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], 36900, 300);
+cur(37000, 1405, 337); cur(39600, 1188, 435);
+click(40000);
+fadeOut('modal', 40200, 200); fadeOut('modalBg', 40200, 250);
+const myH = $('myItem').offsetHeight + 'px';
+A('myItem', [{ opacity: 1, height: myH, transform: 'none', padding: '11px 13px', marginBottom: '0px' }, { opacity: 0, height: '0px', transform: 'translateX(-40px)', padding: '0px 13px', marginBottom: '-10px' }], 40500, 600, 'ease-in');
+A('toastCancel', [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 41600, 550);
+A('trayRing', [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)' }], 41600, 900, 'ease-out');
+A('toastCancel', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px)' }], 46200, 400, 'ease-in');
+fadeOut('cursor', 45500, 300);
+hide('hD', 46800, 500);
+A('win', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 46900, 500, 'ease-in');
+
+// ── Scène E : installateur (47.5 → 54.5)
+show('hE', 47700, 700, 'translateX(-30px)');
+A('installer', [{ opacity: 0, transform: 'translateY(30px) scale(.97)' }, { opacity: 1, transform: 'none' }], 47600, 600);
+A('oldSide', [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }], 49400, 1100, 'cubic-bezier(.7,0,.3,1)');
+hide('hE', 54000, 500); A('installer', [{ opacity: 1 }, { opacity: 0 }], 54000, 500, 'ease-in');
+
+// ── Outro 54.5 → 59
+A('outro', [{ opacity: 0 }, { opacity: 1 }], 54300, 700, 'ease-out');
+const outroH = document.querySelector('#outro h1'); show(outroH, 54700, 600);
+show(document.querySelector('#outro .sub'), 55100, 600);
+
+}
+
+// Curseur : animation par segments (interpolation douce entre deux points)
+const cursorEl = $('cursor'), rippleEl = $('ripple');
+const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function cursorAt(t) {
+  if (t <= path[0][0]) return path[0].slice(1);
+  for (let i = 0; i < path.length - 1; i++) {
+    const [t0, x0, y0] = path[i], [t1, x1, y1] = path[i + 1];
+    if (t <= t1) { const k = t1 === t0 ? 1 : ease((t - t0) / (t1 - t0)); return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]; }
+  }
+  return path[path.length - 1].slice(1);
+}
+window.DURATION = 59000;
+window.render = (t) => {
+  for (const a of document.getAnimations()) a.currentTime = t;
+  const [x, y] = cursorAt(t);
+  cursorEl.style.left = (x - 4) + 'px'; cursorEl.style.top = (y - 2) + 'px';
+  rippleEl.style.left = x + 'px'; rippleEl.style.top = y + 'px';
+};
+document.fonts.ready.then(() => { init(); path.sort((a, b) => a[0] - b[0]); window.render(0); window.READY = true; });
+</script>
+</body>
+</html>

@@ -49,6 +49,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendNotification: (title, body, tag, leaveId) => ipcRenderer.invoke('send-notification', title, body, tag, leaveId),
   requestNotificationPermission: () => ipcRenderer.invoke('request-notification-permission'),
 
+  // Vidéo « Nouveautés » après une mise à jour
+  whatsNewCheck: () => ipcRenderer.invoke('whats-new:check'),
+  whatsNewMarkSeen: () => ipcRenderer.invoke('whats-new:mark-seen'),
+
   // Clic sur une notification Windows de congé
   onOpenLeave: (callback) => {
     const handler = (_event, leaveId) => callback(leaveId);

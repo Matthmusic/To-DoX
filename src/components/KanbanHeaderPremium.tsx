@@ -14,6 +14,7 @@ import {
     ChevronDown,
     Plus,
     HelpCircle,
+    Sparkles,
     Bell,
     BellOff,
     Palette,
@@ -58,6 +59,7 @@ interface KanbanHeaderPremiumProps {
     onExport: () => void;
     onImport: () => void;
     onOpenHelp: () => void;
+    onOpenWhatsNew?: () => void;
     onOpenTemplates: () => void;
     onOpenOutlook: () => void;
     // Absent hors Electron (intégration Claude Desktop indisponible)
@@ -106,6 +108,7 @@ export function KanbanHeaderPremium({
     onExport,
     onImport,
     onOpenHelp,
+    onOpenWhatsNew,
     onOpenTemplates,
     onOpenOutlook,
     onOpenClaude,
@@ -291,6 +294,7 @@ export function KanbanHeaderPremium({
                             <DropdownSection label="Actions" />
                             <DropdownItem icon={Printer} label="Rapport hebdomadaire" onClick={onOpenWeeklyReport} />
                             <DropdownItem icon={HelpCircle} label="Aide (F1)" onClick={onOpenHelp} />
+                            {onOpenWhatsNew && <DropdownItem icon={Sparkles} label="Quoi de neuf" onClick={onOpenWhatsNew} />}
                             <DropdownItem icon={notificationsEnabled ? BellOff : Bell} label={notificationsEnabled ? 'Suspendre les notifications' : 'Activer les notifications'} onClick={onToggleNotifications} />
                             <DropdownItem icon={Bell} label={mentionCount > 0 ? `Notifications · ${mentionCount} mention(s)` : 'Réglages des notifications'} onClick={onOpenNotifications} />
                             <DropdownSection label="Paramètres" />

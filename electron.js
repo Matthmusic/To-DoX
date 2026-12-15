@@ -26,6 +26,7 @@ function getMimeType(filePath) {
     '.wav': 'audio/wav',
     '.mp3': 'audio/mpeg',
     '.ogg': 'audio/ogg',
+    '.webm': 'video/webm',
   };
   return mimeTypes[ext] || 'application/octet-stream';
 }
@@ -73,6 +74,7 @@ if (!isDev) {
         standard: true,
         secure: true,
         supportFetchAPI: true,
+        stream: true, // lecture des vidéos « Nouveautés » (balise <video>)
         corsEnabled: false
       }
     }
@@ -237,6 +239,29 @@ function openLeaveFromNotification(leaveId) {
   showMainWindow();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-leave', leaveId);
 }
+
+// ── Vidéo « Nouveautés » au premier lancement après une mise à jour ──
+// La dernière version vue est notée dans userData. Une installation neuve ne montre rien :
+// auth-tokens.json n'existe que si To-DoX a déjà servi sur ce poste (lu avant toute écriture).
+const WHATS_NEW_FILE = () => path.join(app.getPath('userData'), 'whats-new-seen.json');
+const hadPreviousInstall = fsSync.existsSync(path.join(app.getPath('userData'), 'auth-tokens.json'));
+
+function writeWhatsNewSeen(version) {
+  try { fsSync.writeFileSync(WHATS_NEW_FILE(), JSON.stringify({ version })); } catch (e) { console.warn('[whats-new]', e.message); }
+}
+
+ipcMain.handle('whats-new:check', () => {
+  const version = app.getVersion();
+  let seen = null;
+  try { seen = JSON.parse(fsSync.readFileSync(WHATS_NEW_FILE(), 'utf8')).version || null; } catch { /* jamais vu */ }
+  if (seen === version) return { version, show: false };
+  if (!seen && !hadPreviousInstall) {
+    writeWhatsNewSeen(version);
+    return { version, show: false };
+  }
+  return { version, show: true };
+});
+ipcMain.handle('whats-new:mark-seen', () => writeWhatsNewSeen(app.getVersion()));
 
 // Une seule instance : relancer To-DoX (raccourci, démarrage) alors qu'il tourne en arrière-plan
 // réaffiche la fenêtre existante au lieu d'en ouvrir une deuxième

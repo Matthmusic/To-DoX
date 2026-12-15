@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) — Versioning
 
 ---
 
+## [2.8.7] — 2026-12-15
+
+### ✨ Nouveautés
+- **Vidéo « Nouveautés »** : au premier lancement après une mise à jour, To-DoX présente les nouveautés en une minute (une seule fois par version ; rien sur une installation neuve). À revoir à tout moment : menu → **Quoi de neuf**.
+
+### 🔧 Technique
+- Générateur de vidéos dans `scripts/whats-new/` (une scène HTML par version, rendu image par image).
+
+---
+
 ## [2.8.6] — 2026-12-15
 
 ### ✨ Nouveautés

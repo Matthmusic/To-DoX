@@ -62,6 +62,8 @@ import { useDragAndDrop } from "./hooks/useDragAndDrop";
 import { useDefaultShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useNotifications } from "./hooks/useNotifications";
 import { useLeaveReminder } from "./hooks/useLeaveReminder";
+import { WhatsNewModal } from "./components/WhatsNewModal";
+import { latestWhatsNew, whatsNewFor, type WhatsNewEntry } from "./whatsNew";
 
 // Contexts
 import { ShortcutsProvider, type ShortcutsContextValue } from "./contexts/ShortcutsContext";
@@ -188,6 +190,18 @@ export default function ToDoX() {
     const [showProjectsListPanel, setShowProjectsListPanel] = useState(false);
     const [showAdminProjectsPanel, setShowAdminProjectsPanel] = useState(false);
     const [showHelpPanel, setShowHelpPanel] = useState(false);
+    // Vidéo « Nouveautés » : au premier lancement après une mise à jour (une fois par version)
+    const [whatsNew, setWhatsNew] = useState<WhatsNewEntry | null>(null);
+    useEffect(() => {
+        const api = window.electronAPI;
+        api?.whatsNewCheck?.().then(({ version, show }) => {
+            if (!show) return;
+            const entry = whatsNewFor(version);
+            if (entry) setWhatsNew(entry);
+            // Notée comme vue dès l'affichage (ou tout de suite s'il n'y a pas de vidéo pour cette version)
+            api.whatsNewMarkSeen?.().catch(() => {});
+        }).catch(() => {});
+    }, []);
     const [showSearch, setShowSearch] = useState(false);
     const [showNotificationsPanel, setShowNotificationsPanel] = useState(false);
     const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() =>
@@ -396,6 +410,7 @@ export default function ToDoX() {
         showProjectsListPanel ||
         showAdminProjectsPanel ||
         showHelpPanel ||
+        !!whatsNew ||
         showNotificationsPanel ||
         showThemesPanel ||
         showOutlookPanel ||
@@ -483,6 +498,7 @@ export default function ToDoX() {
                 onExport={handleExport}
                 onImport={handleImportClick}
                 onOpenHelp={() => setShowHelpPanel(true)}
+                onOpenWhatsNew={latestWhatsNew() ? () => setWhatsNew(latestWhatsNew()) : undefined}
                 onOpenTemplates={() => setShowTemplatesPanel(true)}
                 onOpenOutlook={() => setShowOutlookPanel(true)}
                 onOpenClaude={window.electronAPI?.claude ? () => setShowClaudePanel(true) : undefined}
@@ -648,6 +664,8 @@ export default function ToDoX() {
                     onClose={() => setShowAccountPanel(false)}
                 />
             )}
+
+            {whatsNew && <WhatsNewModal entry={whatsNew} onClose={() => setWhatsNew(null)} />}
 
             {showHelpPanel && (
                 <ShortcutsHelpPanel

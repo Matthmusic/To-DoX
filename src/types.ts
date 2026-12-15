@@ -140,6 +140,9 @@ export interface ElectronAPI {
   selectProjectFolder: () => Promise<{ success: boolean; path?: string; canceled?: boolean; name?: string }>;
   sendNotification: (title: string, body: string, tag?: string, leaveId?: string) => Promise<void>;
   requestNotificationPermission: () => Promise<boolean>;
+  // Vidéo « Nouveautés » après une mise à jour
+  whatsNewCheck?: () => Promise<{ version: string; show: boolean }>;
+  whatsNewMarkSeen?: () => Promise<void>;
   // Clic sur une notification Windows de congé
   onOpenLeave?: (callback: (leaveId: string) => void) => () => void;
   logError: (errorLog: ErrorLog) => Promise<{ success: boolean; logPath?: string; error?: string }>;
