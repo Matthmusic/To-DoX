@@ -224,7 +224,7 @@ export default function ToDoX() {
         }
         for (const notif of myUnread) {
             if (!prevUnreadNotifIdsRef.current.has(notif.id) && notificationsEnabled) {
-                window.electronAPI?.sendNotification('To-Do X', notif.message, `review-${notif.id}`);
+                window.electronAPI?.sendNotification('To-Do X', notif.message, `review-${notif.id}`, notif.leaveRequestId);
                 if (notificationSettings.sound && notificationSettings.soundFile) {
                     playSoundFile(notificationSettings.soundFile).catch(() => {});
                 }

@@ -46,7 +46,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   authClearToken: (userId) => ipcRenderer.invoke('auth:clear-token', userId),
 
   // Notifications desktop
-  sendNotification: (title, body, tag) => ipcRenderer.invoke('send-notification', title, body, tag),
+  sendNotification: (title, body, tag, leaveId) => ipcRenderer.invoke('send-notification', title, body, tag, leaveId),
   requestNotificationPermission: () => ipcRenderer.invoke('request-notification-permission'),
 
   // Lien todox://leave/:id (e-mail de demande de congé)

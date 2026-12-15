@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, nativeTheme, dialog, Notification, protocol, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, nativeTheme, dialog, Notification, protocol, safeStorage, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fsSync = require('fs');
 const fs = fsSync.promises;
@@ -104,6 +104,42 @@ if (!isDev) {
 }
 
 let mainWindow;
+let tray = null;
+// Vrai quand on quitte pour de bon (menu « Quitter », mise à jour, arrêt de Windows) : sinon fermer la
+// fenêtre la cache seulement, pour que To-DoX continue de recevoir les notifications en arrière-plan.
+let isQuitting = false;
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+// Prévient une seule fois que la croix ne quitte plus l'application
+function showTrayHintOnce() {
+  const flag = path.join(app.getPath('userData'), 'tray-hint-shown');
+  if (fsSync.existsSync(flag) || !Notification.isSupported()) return;
+  try { fsSync.writeFileSync(flag, new Date().toISOString()); } catch { /* sans gravité */ }
+  new Notification({
+    title: 'To-DoX reste actif en arrière-plan',
+    body: 'Vous continuez à recevoir les notifications. Pour quitter : clic droit sur l\'icône To-DoX près de l\'horloge, puis « Quitter ».',
+    icon: path.join(__dirname, 'src/assets/icon.png'),
+  }).show();
+}
+
+function createTray() {
+  if (tray || process.platform === 'darwin') return;
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'src/assets/icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(icon);
+  tray.setToolTip('To-DoX');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Ouvrir To-DoX', click: showMainWindow },
+    { type: 'separator' },
+    { label: 'Quitter', click: () => { isQuitting = true; app.quit(); } },
+  ]));
+  tray.on('click', showMainWindow);
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -123,6 +159,8 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       autoplayPolicy: 'no-user-gesture-required',
+      // Fenêtre cachée dans la zone de notification : la synchro et les notifications doivent continuer
+      backgroundThrottling: false,
       preload: path.join(__dirname, 'preload.js')
     },
     icon: path.join(__dirname, 'src/assets/icon.png'),
@@ -131,6 +169,18 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+  });
+
+  // Arrêt ou déconnexion de Windows : ne pas bloquer la fermeture
+  mainWindow.on('query-session-end', () => { isQuitting = true; });
+  mainWindow.on('session-end', () => { isQuitting = true; });
+
+  // La croix cache la fenêtre au lieu de quitter (Windows / Linux) ; « Quitter » est dans le menu de l'icône
+  mainWindow.on('close', (event) => {
+    if (isQuitting || !tray) return;
+    event.preventDefault();
+    mainWindow.hide();
+    showTrayHintOnce();
   });
 
   // Charger l'application
@@ -204,9 +254,7 @@ function openLeaveFromLink(leaveId) {
   // Gardé jusqu'à ce que l'interface (connectée) le consomme, et envoyé tout de suite si elle écoute déjà
   pendingLeaveId = leaveId;
   if (mainWindow && !mainWindow.isDestroyed()) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
+    showMainWindow();
     mainWindow.webContents.send('open-leave', leaveId);
   }
 }
@@ -225,11 +273,7 @@ if (!app.requestSingleInstanceLock()) {
 app.on('second-instance', (_event, argv) => {
   const leaveId = leaveIdFromArgv(argv);
   if (leaveId) openLeaveFromLink(leaveId);
-  else if (mainWindow && !mainWindow.isDestroyed()) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-  }
+  else showMainWindow();
 });
 // macOS : l'URL arrive par 'open-url' (y compris au lancement)
 app.on('open-url', (event, url) => {
@@ -286,6 +330,8 @@ app.whenReady().then(() => {
   }
 
   createWindow();
+  // Sans icône (échec improbable), la croix quitte comme avant
+  try { createTray(); } catch (e) { console.warn('[tray]', e.message); }
 
   // Vérifier les mises à jour au démarrage (seulement en production, jamais sur un
   // build dev/beta -- voir commentaire sur isPrereleaseBuild plus haut).
@@ -298,6 +344,8 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
+    } else {
+      showMainWindow();
     }
   });
 });
@@ -390,6 +438,7 @@ ipcMain.handle('download-update', async () => {
 
 ipcMain.handle('install-update', () => {
   if (!isDev && autoUpdater) {
+    isQuitting = true;
     autoUpdater.quitAndInstall(false, true);
   }
 });
@@ -704,7 +753,7 @@ ipcMain.handle('select-project-folder', async () => {
 // ============================================
 
 // Handler pour envoyer une notification native
-ipcMain.handle('send-notification', async (_event, title, body, tag) => {
+ipcMain.handle('send-notification', async (_event, title, body, tag, leaveId) => {
   try {
     // Vérifier si les notifications sont supportées
     if (!Notification.isSupported()) {
@@ -727,11 +776,10 @@ ipcMain.handle('send-notification', async (_event, title, body, tag) => {
     console.log(`🔔 [ELECTRON] Notification envoyée: "${title}"`);
 
     // Gérer le clic sur la notification (focus sur la fenêtre)
+    // (la fenêtre peut être cachée dans la zone de notification : on la réaffiche)
     notification.on('click', () => {
-      if (mainWindow) {
-        if (mainWindow.isMinimized()) mainWindow.restore();
-        mainWindow.focus();
-      }
+      if (leaveId) openLeaveFromLink(String(leaveId));
+      else showMainWindow();
     });
 
     return { success: true };
@@ -813,6 +861,7 @@ ipcMain.handle('cast:get-receiver-url', async () => {
 
 // Arrêter le serveur Cast HTTP (utile quand l'app se ferme)
 app.on('before-quit', () => {
+  isQuitting = true;
   castService.stopCastServer();
   if (icsHttpServer) {
     icsHttpServer.close();
